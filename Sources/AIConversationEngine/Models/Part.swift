@@ -7,16 +7,18 @@
 
 /// An ordered part of a message, discriminated on `type`.
 ///
-/// Supports `rich_text`, `table`, `products`, `image`, `file`, `request_image_upload`,
-/// `request_human_agent`, and the contact / support / custom form markers. All other variants
-/// decode to `.unknown` and are skipped at render time. A malformed part of any type also falls
-/// back to `.unknown`, so a bad part cannot abort its siblings, its message or the live stream.
+/// Supports `rich_text`, `table`, `products`, `suggestions`, `image`, `file`,
+/// `request_image_upload`, `request_human_agent`, and the contact / support / custom form
+/// markers. All other variants decode to `.unknown` and are skipped at render time. A malformed
+/// part of any type also falls back to `.unknown`, so a bad part cannot abort its siblings, its
+/// message or the live stream.
 /// [API ref](https://docs.askdiverge.ai/api#model/messagepart)
 package enum Part: Decodable, Sendable, Equatable {
 
     case richText(RichText)
     case table(Table)
     case products(Products)
+    case suggestions(Suggestions)
     case image(MessageImage)
     case file(MessageFile)
     case requestImageUpload(RequestImageUpload)
@@ -34,6 +36,7 @@ package enum Part: Decodable, Sendable, Equatable {
         case richText = "rich_text"
         case table
         case products
+        case suggestions
         case image
         case file
         case requestImageUpload = "request_image_upload"
@@ -55,6 +58,8 @@ package enum Part: Decodable, Sendable, Equatable {
             (try? Table(from: decoder)).map(Part.table) ?? .unknown
         case .products:
             (try? Products(from: decoder)).map(Part.products) ?? .unknown
+        case .suggestions:
+            (try? Suggestions(from: decoder)).map(Part.suggestions) ?? .unknown
         case .image:
             (try? MessageImage(from: decoder)).map(Part.image) ?? .unknown
         case .file:

@@ -394,6 +394,55 @@ extension ChatView {
             }
         }
 
+        /// Whether a suggestion card can send its prompt now: nothing is sending or streaming, no
+        /// photo is being prepared, and no livechat handover or close is in flight. The cards are
+        /// enabled from it.
+        var canSendPrompt: Bool {
+            !self.isSending && !self.isStreaming && !self.isEncodingAttachment && !self.isLivechatBusy
+        }
+
+        /// Sends a suggestion card's prompt as the visitor's next message, to the agent while a
+        /// livechat session is active and otherwise to the assistant. The composer's draft and
+        /// photos stay as they are, so a failed send gives nothing back to it: recoverable failures
+        /// show a notice, and a 401 ends the session and escapes as ``SessionEnded``.
+        func send(prompt: String) async throws(SessionEnded) {
+            let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let provider = self.provider, !text.isEmpty, self.canSendPrompt, !self.isResetting else { return }
+            if self.notice?.edge == .bottom { self.dismissNotice() }
+            self.isSending = true
+            defer { self.isSending = false }
+
+            do {
+                try await self.deliver(text, attachments: [], via: provider)
+
+            } catch {
+                switch error {
+                case .busy(.streaming):
+                    self.present(Notice(edge: .bottom, message: L10n.noticeBusy.string, autoDismiss: .seconds(1)))
+
+                case .busy(.operation):
+                    // A reset, a delete or a first history page that replaces the conversation is
+                    // in flight, and its own UI covers the wait.
+                    break
+
+                case .retry(popped: _, body: let body):
+                    self.present(Notice(edge: .bottom, message: body ?? L10n.noticeSendFailed.string, autoDismiss: nil))
+
+                case .livechatInactive:
+                    self.present(Notice(edge: .bottom, message: L10n.noticeLivechatEnded.string, autoDismiss: nil))
+                    await self.livechat.refresh()
+
+                case .livechatActive:
+                    self.present(Notice(edge: .bottom, message: L10n.noticeSendFailed.string, autoDismiss: nil))
+
+                case .sessionExpired:
+                    await self.fenceLivechat()
+                    self.dropConversationState()
+                    throw SessionEnded()
+                }
+            }
+        }
+
         /// Whether a form card in the given bot turn may still be filled: the turn is the newest
         /// bot turn (the server rejects older `part_id`s), and its reply streamed into this chat or
         /// its card arrived live while an earlier presentation of the chat was open.

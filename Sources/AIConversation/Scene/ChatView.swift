@@ -594,6 +594,12 @@ private extension ChatView {
                 .padding(.bottom, isLastResponse ? 0 : self.appearance.spacing.units(9))
                 .padding(.top, isFirstResponse ? 0 : self.appearance.spacing.units(9))
 
+        case .suggestions(let cards):
+            SuggestionGridView(cards: cards, onSelect: { self.send(prompt: $0) })
+                .disabled(!self.viewModel.canSendPrompt)
+                .padding(.bottom, isLastResponse ? 0 : self.appearance.spacing.units(9))
+                .padding(.top, isFirstResponse ? 0 : self.appearance.spacing.units(9))
+
         case .form(let form):
             if let model = self.viewModel.formModels[form.partId] {
                 ConversationFormView(
@@ -746,6 +752,19 @@ private extension ChatView {
         Task {
             do {
                 try await self.viewModel.send()
+            } catch {
+                self.showSessionEndedAlert = true
+            }
+        }
+    }
+
+    /// Dismisses the keyboard and sends a suggestion card's prompt; a failure means the session is
+    /// gone.
+    func send(prompt: String) {
+        self.inputFocused = false
+        Task {
+            do {
+                try await self.viewModel.send(prompt: prompt)
             } catch {
                 self.showSessionEndedAlert = true
             }

@@ -12,6 +12,7 @@ import Foundation
 /// ```
 /// rich_text: .richText(.start) → (.startBlock → (.appendText|.appendSpan|.appendItem)* → .endBlock)* → .endPart
 /// products: .products(.start) → .products(.appendProduct)* → .endPart
+/// suggestions: .suggestions(.start) → .suggestions(.appendSuggestion)* → .endPart
 /// table: .table(.start) → .table(.appendRow)* → .endPart
 /// ```
 /// `endPart` is shared and untyped — the wire `end_part` carries no part type, so the
@@ -21,6 +22,7 @@ package enum PartDelta: Decodable, Sendable, Equatable {
 
     case richText(RichTextDelta)
     case products(ProductsDelta)
+    case suggestions(SuggestionsDelta)
     case table(TableDelta)
 
     /// Close the current part. The authoritative `part` event follows.
@@ -38,6 +40,7 @@ package enum PartDelta: Decodable, Sendable, Equatable {
         case span
         case item
         case product
+        case suggestion
         case row
     }
 
@@ -48,6 +51,7 @@ package enum PartDelta: Decodable, Sendable, Equatable {
         case appendSpan = "append_span"
         case appendItem = "append_item"
         case appendProduct = "append_product"
+        case appendSuggestion = "append_suggestion"
         case appendRow = "append_row"
         case endBlock = "end_block"
         case endPart = "end_part"
@@ -57,6 +61,7 @@ package enum PartDelta: Decodable, Sendable, Equatable {
     private enum StartPartType: String, Decodable {
         case richText = "rich_text"
         case products
+        case suggestions
         case table
     }
 
@@ -71,10 +76,11 @@ package enum PartDelta: Decodable, Sendable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         return switch try? container.decode(Action.self, forKey: .action) {
         case .startPart:
-            // `start_part` opens rich_text/products/table — discriminate on `part_type`.
+            // `start_part` opens rich_text/products/suggestions/table — discriminate on `part_type`.
             switch try? container.decode(StartPartType.self, forKey: .partType) {
             case .richText: .richText(.start)
             case .products: .products(.start)
+            case .suggestions: .suggestions(.start)
             case .table: .table(.start(try TableDelta.StartTable(from: decoder)))
             case .none: .unknown
             }
@@ -111,6 +117,12 @@ package enum PartDelta: Decodable, Sendable, Equatable {
                 .products(
                     .appendProduct(
                         try container.decode(Products.Card.self, forKey: .product)
+                    )
+                )
+        case .appendSuggestion:
+                .suggestions(
+                    .appendSuggestion(
+                        try container.decode(Suggestions.Card.self, forKey: .suggestion)
                     )
                 )
         case .appendRow:
@@ -162,6 +174,14 @@ extension PartDelta {
         case start
         /// Append a finished product card.
         case appendProduct(Products.Card)
+    }
+
+    /// Build instructions for an in-progress suggestions part.
+    package enum SuggestionsDelta: Sendable, Equatable {
+        /// Begin the part (`start_part` + `part_type=suggestions`).
+        case start
+        /// Append a finished suggestion card.
+        case appendSuggestion(Suggestions.Card)
     }
 
     /// Build instructions for an in-progress table part.
