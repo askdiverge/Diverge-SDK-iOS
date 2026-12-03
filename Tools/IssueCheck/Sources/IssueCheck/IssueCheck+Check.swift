@@ -11,13 +11,42 @@ extension IssueCheck {
     static let commentMarker = "<!-- issue-contract -->"
 
     /// Checks `issue`, or every open `needs-triage` issue when it is `nil`: adds the areas
-    /// the form names, keeps `needs-triage` exactly while the priority is empty, and keeps
-    /// one comment listing what the issue is missing. A dry run prints the changes instead.
-    static func check(issue: Int?, dryRun: Bool, github: GitHubCLI) throws(GitHubError) {
-        let numbers = if let issue { [issue] } else { try Self.triageQueue(github) }
-        for number in numbers {
-            try Self.checkIssue(number, dryRun: dryRun, github: github)
+    /// the form names while the issue has none, adds `needs-triage` while the priority is
+    /// empty and removes it once set, and keeps one comment listing what the issue is
+    /// missing. Without `apply` it prints the changes and makes none.
+    ///
+    /// A sweep checks every issue in the queue even when some fail, and then throws
+    /// ``GitHubError/sweep(failed:)``.
+    static func check(issue: Int?, apply: Bool, github: GitHubCLI) throws(GitHubError) {
+        if let issue {
+            try Self.checkIssue(issue, apply: apply, github: github)
+            return
         }
+        var failed = 0
+        for number in try Self.triageQueue(github) {
+            do {
+                try Self.checkIssue(number, apply: apply, github: github)
+            } catch {
+                Self.printError("#\(number): \(error)")
+                failed += 1
+            }
+        }
+        if failed > 0 {
+            throw .sweep(failed: failed)
+        }
+    }
+
+    /// The check's comment listing `problems`, linking the guide on the default branch.
+    static func commentBody(_ problems: [String], repository: String) -> String {
+        let guide = "https://github.com/\(repository)/blob/main/\(IssueContract.guide)"
+        return ([
+            Self.commentMarker,
+            "This issue does not follow the [issue format](\(guide)) yet:",
+            ""
+        ] + problems.map { "- \($0)" } + [
+            "",
+            "Editing the issue checks it again, and this comment goes away once nothing is missing."
+        ]).joined(separator: "\n")
     }
 }
 
@@ -25,7 +54,7 @@ extension IssueCheck {
 
 private extension IssueCheck {
 
-    static func checkIssue(_ number: Int, dryRun: Bool, github: GitHubCLI) throws(GitHubError) {
+    static func checkIssue(_ number: Int, apply: Bool, github: GitHubCLI) throws(GitHubError) {
         let issue = try github.get("issues/\(number)", as: GitHubIssue.self)
         guard issue.isOpenIssue else { return }
 
@@ -40,7 +69,7 @@ private extension IssueCheck {
             priority: snapshot.priority
         ))
 
-        if dryRun {
+        guard apply else {
             print("#\(number): add \(changes.add), remove \(changes.remove)")
             problems.forEach { print("#\(number): \($0)") }
             return
@@ -77,18 +106,6 @@ private extension IssueCheck {
             try github.send("POST", "issues/\(number)/comments", body: CommentBody(body: body))
         }
         print("#\(number): \(problems.count) problems reported.")
-    }
-
-    static func commentBody(_ problems: [String], repository: String) -> String {
-        let guide = "https://github.com/\(repository)/blob/main/\(IssueContract.guide)"
-        return ([
-            Self.commentMarker,
-            "This issue does not follow the [issue format](\(guide)) yet:",
-            ""
-        ] + problems.map { "- \($0)" } + [
-            "",
-            "Editing the issue checks it again, and this comment goes away once nothing is missing."
-        ]).joined(separator: "\n")
     }
 
     /// The open issues waiting for a priority. Setting an issue field sends no issue event,

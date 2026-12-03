@@ -58,10 +58,11 @@ touches the tool or the forms:
 make issue-tools-test
 ```
 
-To see what the check would do to an issue without changing it:
+To see what the check would do to an issue, run it without `--apply`; it prints the label
+changes and problems and changes nothing. The workflow passes `--apply`.
 
 ```bash
-swift run --package-path Tools/IssueCheck issue-check check 12 --dry-run
+swift run --package-path Tools/IssueCheck issue-check check 12
 ```
 
 ## Priority

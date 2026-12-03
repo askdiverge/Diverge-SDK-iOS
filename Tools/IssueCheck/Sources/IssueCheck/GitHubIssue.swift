@@ -58,23 +58,3 @@ struct GitHubIssue: Decodable, Sendable {
         )
     }
 }
-
-/// A label as the labels and issues APIs return it.
-struct GitHubLabel: Decodable, Sendable {
-    let name: String
-    let color: String
-    let description: String?
-}
-
-/// An issue comment and the kind of account that wrote it.
-struct GitHubComment: Decodable, Sendable {
-
-    /// The comment's author; `type` is `Bot` for the workflow's token.
-    struct Author: Decodable, Sendable {
-        let type: String
-    }
-
-    let id: Int
-    let body: String?
-    let user: Author?
-}

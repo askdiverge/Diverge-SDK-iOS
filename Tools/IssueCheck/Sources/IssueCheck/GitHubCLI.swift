@@ -49,23 +49,6 @@ struct GitHubCLI: Sendable {
     }
 }
 
-/// Why a call to GitHub failed. `gh` prints the API's own message to standard error.
-enum GitHubError: Error, CustomStringConvertible {
-    case launch(reason: String)
-    case request(path: String, status: Int32)
-    case encoding(path: String, reason: String)
-    case decoding(path: String, reason: String)
-
-    var description: String {
-        switch self {
-        case let .launch(reason): "could not run gh: \(reason)"
-        case let .request(path, status): "gh api \(path) exited with status \(status)"
-        case let .encoding(path, reason): "could not encode the body for \(path): \(reason)"
-        case let .decoding(path, reason): "could not decode \(path): \(reason)"
-        }
-    }
-}
-
 // MARK: - Process
 
 private extension GitHubCLI {
