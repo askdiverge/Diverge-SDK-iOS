@@ -1,0 +1,82 @@
+name: Bug report
+description: The SDK does not behave as documented in your app.
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Diverge triages and prioritizes new reports.
+        This repository is public: do not paste access tokens, API keys, conversation content or your users' personal data.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: What you saw, including any error, crash log or console output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The steps, in the Sample app if you can, and the `AIChat.Configuration` you pass (without the token).
+      placeholder: |
+        1. Present `AIChat` with …
+        2. Send …
+  - type: input
+    id: sdk-version
+    attributes:
+      label: SDK version
+      description: The version in your `Package.resolved`, such as 1.1.1.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: iOS version and device
+      description: Such as iOS 26.1 on iPhone 16, or the Simulator.
+    validations:
+      required: true
+  - type: input
+    id: xcode
+    attributes:
+      label: Xcode version
+      description: The Xcode that built your app, such as 26.1.
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: The `DivergeAPI.Environment` your app uses.
+      options:
+        - production
+        - development
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - Blocks a release or a critical flow
+        - A workaround exists
+        - Minor or cosmetic
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where the problem shows; choose every area it touches.
+      multiple: true
+      options:
+        - ui
+        - engine
+        - networking
+        - sample
+        - docs
+        - infrastructure
+    validations:
+      required: true
