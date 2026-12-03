@@ -55,7 +55,7 @@ public extension AIChat {
     }
 
     /// A JSON value for ``setMetadata(_:)``. Literals and interpolated strings convert directly:
-    /// `["storeSlug": "boozt-se", "screen": "product/\(id)", "cart": ["items": 2]]`. JSON `null`
+    /// `["storeSlug": "demo-store", "screen": "product/\(id)", "cart": ["items": 2]]`. JSON `null`
     /// is written ``null``.
     enum MetadataValue: Sendable, Hashable {
         /// A JSON string.

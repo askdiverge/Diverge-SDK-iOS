@@ -43,7 +43,7 @@ struct ChatViewModelOpeningTests {
     func openingSendsQueuedMetadata() async throws {
         let queue = SessionMetadataQueue()
         let patcher = ScriptedPatcher(failures: [:], gate: nil)
-        let metadata = SessionMetadataPatchRequest(metadata: ["storeSlug": .string("boozt-se")], signedMetadata: nil)
+        let metadata = SessionMetadataPatchRequest(metadata: ["storeSlug": .string("demo-store")], signedMetadata: nil)
         let viewModel = Self.makeSUT(history: .init(status: 500), sessionMetadata: queue, patcher: patcher)
         queue.enqueue(metadata)
 
