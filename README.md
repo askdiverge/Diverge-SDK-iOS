@@ -150,7 +150,7 @@ chat shown otherwise.
 
 ```swift
 chat.setMetadata([
-    "storeSlug": "boozt-se",
+    "storeSlug": "demo-store",
     "languageCode": "sv",
     "platformName": "ios",
     "screen": .string(currentScreen.id)

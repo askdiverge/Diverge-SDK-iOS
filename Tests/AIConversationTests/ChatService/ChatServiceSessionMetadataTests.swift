@@ -18,7 +18,7 @@ struct ChatServiceSessionMetadataTests {
 
         try await sut.patchSessionMetadata(.init(
             metadata: [
-                "cseyeStoreSlug": .string("boozt-se"),
+                "storeSlug": .string("demo-store"),
                 "cart": .object(["itemCount": .int(2), "total": .double(49.5), "tags": .array([.string("sale")])]),
                 "loggedIn": .bool(false),
                 "coupon": .null
@@ -36,7 +36,7 @@ struct ChatServiceSessionMetadataTests {
         let json = try #require(request.json)
         #expect(json.keys.sorted() == ["metadata"])
         let metadata = try #require(json["metadata"] as? [String: Any])
-        #expect(metadata["cseyeStoreSlug"] as? String == "boozt-se")
+        #expect(metadata["storeSlug"] as? String == "demo-store")
         #expect(metadata["loggedIn"] as? Bool == false)
         #expect(metadata["coupon"] is NSNull)
         let cart = try #require(metadata["cart"] as? [String: Any])
@@ -136,7 +136,7 @@ struct ChatServiceSessionMetadataTests {
 
 private extension ChatServiceSessionMetadataTests {
 
-    static let sessionState = Data(#"{"values":[],"metadata":{"cseyeStoreSlug":"boozt-se"}}"#.utf8)
+    static let sessionState = Data(#"{"values":[],"metadata":{"storeSlug":"demo-store"}}"#.utf8)
 
     static func makeSUT(
         responses: [ScriptedURLProtocol.Response]

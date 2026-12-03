@@ -36,9 +36,9 @@ struct RichTextParserTests {
     @Test("link maps to a .link URL run")
     func link() {
         var expected = AttributedString("site")
-        expected.link = URL(string: "https://boozt.com")
+        expected.link = URL(string: "https://example.com")
         let result = RichTextParser.attributedText(
-            self.paragraph(.link(text: "site", url: URL(string: "https://boozt.com")!))
+            self.paragraph(.link(text: "site", url: URL(string: "https://example.com")!))
         )
         #expect(result == expected)
     }

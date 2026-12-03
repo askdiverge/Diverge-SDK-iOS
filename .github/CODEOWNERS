@@ -1,4 +1,4 @@
-# CODEOWNERS is intentionally inactive until org teams / Boozt access are finalized.
+# CODEOWNERS is intentionally inactive until org teams and access are finalized.
 # Uncomment and replace with real GitHub usernames or team slugs, then enable
 # "Require review from Code Owners" in branch protection.
 #
@@ -6,5 +6,5 @@
 # * @DialogIntelligens/diverge-sdk-maintainers
 # /Sources/ @DialogIntelligens/diverge-sdk-maintainers
 #
-# Handover checklist: decide collaborator invites vs a dedicated Boozt team
+# Handover checklist: decide collaborator invites vs a dedicated host team
 # with write access before turning this on.

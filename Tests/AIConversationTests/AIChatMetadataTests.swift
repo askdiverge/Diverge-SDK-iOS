@@ -22,7 +22,7 @@ struct AIChatMetadataTests {
         chat.setMetadata([:])
         chat.setSignedMetadata("  ")
         chat.setMetadata([
-            "cseyeStoreSlug": "boozt-se",
+            "storeSlug": "demo-store",
             "screen": "product/\(sku)",
             "cart": ["items": 2, "total": 49.5, "skus": ["a1"], "gift": false],
             "coupon": .null
@@ -33,7 +33,7 @@ struct AIChatMetadataTests {
         #expect(patcher.sent == [
             SessionMetadataPatchRequest(
                 metadata: [
-                    "cseyeStoreSlug": .string("boozt-se"),
+                    "storeSlug": .string("demo-store"),
                     "screen": .string("product/a1"),
                     "cart": .object([
                         "items": .int(2),

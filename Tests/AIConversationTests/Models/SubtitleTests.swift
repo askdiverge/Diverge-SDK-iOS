@@ -13,12 +13,12 @@ struct SubtitleTests {
 
     @Test("a Markdown link renders as a tappable run under its label")
     func markdownLinkBecomesRun() throws {
-        let text = Self.rendered("Läs mer i vår [integritetspolicy](https://www.boozt.com/se/sv/policy).")
+        let text = Self.rendered("Läs mer i vår [integritetspolicy](https://example.com/se/sv/policy).")
 
         #expect(String(text.characters) == "Läs mer i vår integritetspolicy.")
         let run = try #require(text.runs.first { $0.link != nil })
         #expect(String(text[run.range].characters) == "integritetspolicy")
-        #expect(run.link == URL(string: "https://www.boozt.com/se/sv/policy"))
+        #expect(run.link == URL(string: "https://example.com/se/sv/policy"))
     }
 
     @Test("bold markers render as strong emphasis")
