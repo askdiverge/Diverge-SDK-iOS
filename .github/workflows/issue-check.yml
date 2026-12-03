@@ -1,0 +1,84 @@
+name: Issue check
+
+# Checks every open issue against the issue contract (Tools/IssueCheck, written
+# down in Docs/ops/issues.md) whenever it changes: adds the area labels its form
+# answer names, keeps needs-triage until Diverge sets the Priority field, and
+# keeps one comment listing what the issue is missing. GitHub cannot refuse an
+# issue, so the comment is the enforcement.
+#
+# Setting an issue field sends no issue event, so every hour (and on a manual
+# run) the check also goes through the open needs-triage issues and removes the
+# label from those that have a Priority by now. If `gh run list --workflow
+# issue-check.yml --event schedule` shows no hourly runs, change the cron line
+# so GitHub reads the schedule again.
+#
+# The repository is public, so anyone can start a run by opening an issue. The
+# tool comes from the default branch, reads the issue through the API instead of
+# the event payload, and passes it to `gh` as arguments and standard input, so
+# issue text never reaches a shell. The token can write issues and nothing else.
+on:
+  issues:
+    types: [opened, edited, reopened, labeled, unlabeled, typed, untyped]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "Tools/IssueCheck/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/workflows/issue-check.yml"
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test the issue contract
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Swift tests
+        run: swift test --package-path Tools/IssueCheck
+
+  check:
+    name: Check the issue
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'issues' || github.event.issue.state == 'open')
+    runs-on: ubuntu-24.04
+    # Building the tool takes most of the run; the check itself is a few API calls.
+    timeout-minutes: 10
+    # A newer change to the same issue replaces a run still waiting or running;
+    # each run works from the issue as it is then. Sweeps replace each other.
+    concurrency:
+      group: issue-check-${{ github.event.issue.number || 'triage-sweep' }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      # Adds and removes labels and writes the check's comment.
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: |
+            Tools/IssueCheck
+            .github/ISSUE_TEMPLATE
+          persist-credentials: false
+
+      - name: Label the issue and report what it is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: swift run --package-path Tools/IssueCheck issue-check check

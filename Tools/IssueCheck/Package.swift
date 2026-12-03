@@ -8,8 +8,15 @@ let package = Package(
     platforms: [
         .macOS(.v15)
     ],
+    products: [
+        .executable(name: "issue-check", targets: ["IssueCheck"])
+    ],
     targets: [
         .target(name: "IssueContract"),
+        .executableTarget(
+            name: "IssueCheck",
+            dependencies: ["IssueContract"]
+        ),
         .testTarget(
             name: "IssueContractTests",
             dependencies: ["IssueContract"]
