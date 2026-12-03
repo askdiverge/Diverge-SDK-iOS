@@ -43,11 +43,17 @@ Required sections by type:
 The **Issue check** workflow (`.github/workflows/issue-check.yml`) runs on every change to an
 open issue. While the issue has no area label, it adds the ones the form's Area answer names;
 after that, triage owns the areas. It adds `needs-triage` while the Priority field is empty and
-removes it once it is set, and keeps one comment listing what the issue is missing. Editing the issue checks it again, and the comment disappears once nothing is
-missing. GitHub cannot refuse an issue, so nothing is closed for breaking the format.
+removes it once it is set, and keeps one comment listing what the issue is missing. Editing the
+issue checks it again, and the comment disappears once nothing is missing. GitHub cannot refuse
+an issue, so nothing is closed for breaking the format.
 
 Setting an issue field sends GitHub no issue event, so the workflow also runs every hour over
 the open `needs-triage` issues; the label can stay up to an hour after triage.
+
+If `needs-triage` stays on issues that have a Priority, or comes back after someone removes it,
+the workflow's token cannot read the Priority field. Disable the **Issue check** workflow
+(**Actions → Issue check → Disable workflow**) until the field's visibility is sorted out; the
+forms and labels keep working without it.
 
 The rules live in `Tools/IssueCheck`, a Swift package of its own: `IssueContract` holds them as
 pure functions and `issue-check` applies them through `gh api`. Its tests also keep the forms'
@@ -59,7 +65,8 @@ make issue-tools-test
 ```
 
 To see what the check would do to an issue, run it without `--apply`; it prints the label
-changes and problems and changes nothing. The workflow passes `--apply`.
+changes and problems and changes nothing. `--apply` is for the workflow: run by hand, it comments
+from your own account, and the check only ever updates or removes comments its bot wrote.
 
 ```bash
 swift run --package-path Tools/IssueCheck issue-check check 12
@@ -101,5 +108,8 @@ swift run --package-path Tools/IssueCheck issue-check labels --apply
 ## Triage
 
 Diverge triages the `needs-triage` issues: it sets the Priority field from the reporter's Impact
-or Urgency answer, sets the type if the issue has none, and corrects the area labels. To reject an issue, close it as not planned or as a
-duplicate.
+or Urgency answer, sets the type if the issue has none, and corrects the area labels. To reject
+an issue, close it as not planned or as a duplicate.
+
+When you change an issue's area, add the new label before removing the old one. An issue left
+with no area label gets the areas from its form's answer again.

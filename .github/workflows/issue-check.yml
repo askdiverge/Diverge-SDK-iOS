@@ -10,14 +10,15 @@ name: Issue check
 # run) the check also goes through the open needs-triage issues and removes the
 # label from those that have a Priority by now. If `gh run list --workflow
 # issue-check.yml --event schedule` shows no hourly runs, change the cron line
-# so GitHub reads the schedule again.
+# so GitHub reads the schedule again. GitHub also disables a schedule after 60
+# days without repository activity; re-enable the workflow on its Actions page.
 #
 # The repository is public, so anyone can start a run by opening an issue. The
-# check runs only in this repository and only from the default branch (manual
-# runs from another branch are skipped), reads the issue through the API instead
-# of the event payload, and passes it to `gh` as arguments and standard input,
-# so issue text never reaches a shell. The token can write issues and nothing
-# else.
+# check reads the issue through the API instead of the event payload, and
+# passes it to `gh` as arguments and standard input, so issue text never
+# reaches a shell. The token can write issues and nothing else. To keep a stray
+# manual run on a work branch from changing issues, the check runs only in this
+# repository and skips manual runs from any branch but the default.
 on:
   issues:
     types: [opened, edited, reopened, labeled, unlabeled, typed, untyped]
