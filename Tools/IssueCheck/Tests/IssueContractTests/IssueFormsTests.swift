@@ -5,7 +5,7 @@
 
 import Foundation
 import Testing
-@testable import IssueContract
+import IssueContract
 
 /// Keeps `.github/ISSUE_TEMPLATE` in step with the contract: GitHub only reads the forms,
 /// and the check only reads the contract.

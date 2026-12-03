@@ -6,8 +6,9 @@
 import Foundation
 
 /// The answers in an issue body written by an issue form: each field becomes a
-/// `### <label>` heading followed by its answer.
-package struct FormSections: Sendable, Equatable {
+/// `### <label>` heading followed by its answer. Headings match case-insensitively, and the
+/// first of two equal headings wins.
+package struct FormSections: Sendable {
 
     /// The text GitHub writes under a heading whose optional field was left empty.
     package static let noResponse = "_No response_"
@@ -24,13 +25,13 @@ package struct FormSections: Sendable, Equatable {
                 lines.append(line)
                 continue
             }
-            if let heading {
+            if let heading, answers[heading] == nil {
                 answers[heading] = Self.trimmed(lines)
             }
-            heading = title
+            heading = title.lowercased()
             lines = []
         }
-        if let heading {
+        if let heading, answers[heading] == nil {
             answers[heading] = Self.trimmed(lines)
         }
         self.answers = answers
@@ -38,7 +39,7 @@ package struct FormSections: Sendable, Equatable {
 
     /// The answer under `heading`, or `nil` when the body has no such heading.
     package subscript(heading: String) -> String? {
-        self.answers[heading]
+        self.answers[heading.lowercased()]
     }
 
     /// Whether `heading` is present with an answer other than blank or ``noResponse``.

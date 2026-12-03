@@ -18,6 +18,7 @@ package struct IssueSnapshot: Sendable, Equatable {
     /// The option set in ``IssueContract/priorityField``, such as `High`, or `nil` before triage.
     package let priority: String?
 
+    /// Creates a snapshot from the issue's fields as GitHub returns them.
     package init(title: String, body: String, type: String?, labels: [String], priority: String?) {
         self.title = title
         self.body = body

@@ -4,7 +4,7 @@
 //
 
 import Testing
-@testable import IssueContract
+import IssueContract
 
 @Suite("IssueContract — label changes")
 struct IssueContractLabelTests {
@@ -29,14 +29,14 @@ struct IssueContractLabelTests {
     func matchingIssueIsLeftAlone() {
         let changes = IssueContract.labelChanges(for: makeSUT(area: "docs", labels: ["area: docs", "needs-triage"]))
 
-        #expect(changes.isEmpty)
+        #expect(changes == LabelChanges(add: [], remove: []))
     }
 
-    @Test("area labels the form never named are kept")
-    func labelsOutsideTheFormStay() {
-        let changes = IssueContract.labelChanges(for: makeSUT(area: "ui", labels: ["area: sample"], priority: "Low"))
+    @Test("once an issue has an area label, triage owns the areas and the form's are not re-added")
+    func triagedAreasStay() {
+        let changes = IssueContract.labelChanges(for: makeSUT(area: "ui", labels: ["area: engine"], priority: "Low"))
 
-        #expect(changes == LabelChanges(add: ["area: ui"], remove: []))
+        #expect(changes == LabelChanges(add: [], remove: []))
     }
 
     @Test("the label set is the areas then needs-triage, with unique names")

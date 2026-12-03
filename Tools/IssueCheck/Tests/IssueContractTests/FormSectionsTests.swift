@@ -4,7 +4,7 @@
 //
 
 import Testing
-@testable import IssueContract
+import IssueContract
 
 @Suite("FormSections — reading a form-written body")
 struct FormSectionsTests {
@@ -50,6 +50,14 @@ struct FormSectionsTests {
         let sections = makeSUT("### The work\n\n##not-a-heading\n#1 first")
 
         #expect(sections["The work"] == "##not-a-heading\n#1 first")
+    }
+
+    @Test("headings match case-insensitively and the first of two equal headings wins")
+    func headingLookupIsForgiving() {
+        let sections = makeSUT("### area\n\nui\n\n### Area\n\ndocs")
+
+        #expect(sections["Area"] == "ui")
+        #expect(IssueContract.formAreas(in: "### area\n\nui") == ["area: ui"])
     }
 
     private func makeSUT(_ body: String) -> FormSections {

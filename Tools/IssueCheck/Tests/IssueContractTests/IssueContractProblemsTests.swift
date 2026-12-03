@@ -5,7 +5,7 @@
 
 import Foundation
 import Testing
-@testable import IssueContract
+import IssueContract
 
 @Suite("IssueContract — problems")
 struct IssueContractProblemsTests {
@@ -52,7 +52,7 @@ struct IssueContractProblemsTests {
         let problems = IssueContract.problems(of: makeSUT(body: "### Area\n\nui", type: nil))
 
         #expect(problems == [
-            "Set the issue type to Bug, Feature or Task: open the issue from its form, or use `gh issue create --type`."
+            "This issue has no type yet. Diverge sets it at triage; next time, open the issue from its Bug report, Feature request or Task form, which sets it."
         ])
     }
 
@@ -67,6 +67,27 @@ struct IssueContractProblemsTests {
         let problems = IssueContract.problems(of: makeSUT(title: title))
 
         #expect(problems.contains(expected))
+    }
+
+    @Test("titles led by a product name or code, and titles of exactly 10 or 100 characters, pass", arguments: [
+        "iOS 26.1: chat opens blank",
+        "iPhone 16 layout clips the composer",
+        "setMetadata drops nested arrays",
+        "`AIChat` leaks its view model",
+        "Ten chars!",
+        String(repeating: "A", count: 100)
+    ])
+    func acceptedTitles(title: String) {
+        let problems = IssueContract.problems(of: makeSUT(title: title))
+
+        #expect(problems.isEmpty)
+    }
+
+    @Test("a title one character past either length bound is reported", arguments: ["Nine char", String(repeating: "A", count: 101)])
+    func titleLengthBounds(title: String) {
+        let problems = IssueContract.problems(of: makeSUT(title: title))
+
+        #expect(problems == ["Write a title of 10 to 100 characters that says what is wrong or needed."])
     }
 
     @Test("a required section left empty is named; an empty optional one is not")

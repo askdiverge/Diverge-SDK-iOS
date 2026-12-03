@@ -11,13 +11,9 @@ package struct LabelChanges: Sendable, Equatable {
     /// Names to remove.
     package let remove: [String]
 
+    /// Creates the changes from label names to add and to remove.
     package init(add: [String], remove: [String]) {
         self.add = add
         self.remove = remove
-    }
-
-    /// Whether the issue's labels are already right.
-    package var isEmpty: Bool {
-        self.add.isEmpty && self.remove.isEmpty
     }
 }

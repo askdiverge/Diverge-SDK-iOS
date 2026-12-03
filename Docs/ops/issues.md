@@ -12,8 +12,9 @@ This repository is public. Never paste access tokens, API keys, conversation con
 users' personal data. Report a security problem privately through
 **Security → Report a vulnerability**, which the issue chooser links to.
 
-From the command line, use the headings the form writes, `### <field>` followed by the answer,
-and set the type:
+Diverge members can also open an issue from the command line, using the headings the form
+writes, `### <field>` followed by the answer. GitHub keeps `--type` only from accounts with
+write access; for anyone else, Diverge sets the type at triage.
 
 ```bash
 gh issue create --type Bug --title "Chat opens blank after a cold start" --body-file issue.md
@@ -24,7 +25,7 @@ gh issue create --type Bug --title "Chat opens blank after a cold start" --body-
 | Part     | Rule                                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------- |
 | Type     | Bug, Feature or Task: the organization's issue type, set by the form                                          |
-| Title    | A plain description of 10 to 100 characters, starting with a capital: no `[Bug]` tags, priorities or "urgent" |
+| Title    | A plain description of 10 to 100 characters, first word capitalised: no `[Bug]` tags, priorities or "urgent"  |
 | Sections | The sections its type's form requires, answered                                                               |
 | Area     | At least one `area:` label, from the form's Area field                                                        |
 | Priority | The **Priority** issue field, set at triage; until then the issue has `needs-triage`                          |
@@ -40,9 +41,9 @@ Required sections by type:
 ## The Issue check
 
 The **Issue check** workflow (`.github/workflows/issue-check.yml`) runs on every change to an
-open issue. It adds the area labels the form's Area answer names, adds `needs-triage` while the
-Priority field is empty and removes it once it is set, and keeps one comment listing what the
-issue is missing. Editing the issue checks it again, and the comment disappears once nothing is
+open issue. While the issue has no area label, it adds the ones the form's Area answer names;
+after that, triage owns the areas. It adds `needs-triage` while the Priority field is empty and
+removes it once it is set, and keeps one comment listing what the issue is missing. Editing the issue checks it again, and the comment disappears once nothing is
 missing. GitHub cannot refuse an issue, so nothing is closed for breaking the format.
 
 Setting an issue field sends GitHub no issue event, so the workflow also runs every hour over
@@ -66,7 +67,7 @@ swift run --package-path Tools/IssueCheck issue-check check 12 --dry-run
 ## Priority
 
 Priority is the organization's **Priority** issue field (under **Fields** on the issue), not a
-label. Only organization members see it.
+label. It is visible only to organization members and the repository's collaborators.
 
 | Priority | Meaning                                                       |
 | -------- | ------------------------------------------------------------- |
@@ -99,5 +100,5 @@ swift run --package-path Tools/IssueCheck issue-check labels --apply
 ## Triage
 
 Diverge triages the `needs-triage` issues: it sets the Priority field from the reporter's Impact
-or Urgency answer and corrects the area. To reject an issue, close it as not planned or as a
+or Urgency answer, sets the type if the issue has none, and corrects the area labels. To reject an issue, close it as not planned or as a
 duplicate.

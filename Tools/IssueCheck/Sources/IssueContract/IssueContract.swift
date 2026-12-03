@@ -64,7 +64,7 @@ package enum IssueContract {
         var problems: [String] = []
         if kind == nil {
             problems.append(
-                "Set the issue type to Bug, Feature or Task: open the issue from its form, or use `gh issue create --type`."
+                "This issue has no type yet. Diverge sets it at triage; next time, open the issue from its Bug report, Feature request or Task form, which sets it."
             )
         }
         problems += self.titleProblems(issue.title)
@@ -80,12 +80,16 @@ package enum IssueContract {
     }
 
     /// The labels the check adds to and removes from an open issue: the areas its form
-    /// answer names, and ``needsTriage`` exactly while its priority is empty.
+    /// answer names while the issue has no area label, and ``needsTriage`` while its priority
+    /// is empty. Once an issue has an area label, triage owns the areas.
     package static func labelChanges(for issue: IssueSnapshot) -> LabelChanges {
         let current = Set(issue.labels)
+        let known = Set(self.areas.map(\.name))
         var add: [String] = []
-        for name in self.formAreas(in: issue.body) where !current.contains(name) && !add.contains(name) {
-            add.append(name)
+        if !current.contains(where: known.contains) {
+            for name in self.formAreas(in: issue.body) where !add.contains(name) {
+                add.append(name)
+            }
         }
         var remove: [String] = []
         switch (issue.priority, current.contains(self.needsTriage.name)) {
@@ -111,7 +115,7 @@ private extension IssueContract {
         if !(10...100).contains(text.count) {
             problems.append("Write a title of 10 to 100 characters that says what is wrong or needed.")
         }
-        if text.first?.isLowercase == true {
+        if self.startsLowercase(text) {
             problems.append("Start the title with a capital letter.")
         }
         // Tags that belong in the type, labels or priority: "[Bug]", "(high prio)", "urgent".
@@ -122,6 +126,14 @@ private extension IssueContract {
             )
         }
         return problems
+    }
+
+    /// Whether the first word has no capital at all. Product names and code such as `iOS`,
+    /// `iPhone` or `setMetadata` carry one later in the word and count as capitalised.
+    static func startsLowercase(_ text: String) -> Bool {
+        let word = text.prefix { !$0.isWhitespace && $0 != ":" }
+        guard let first = word.first, first.isLetter else { return false }
+        return !word.contains(where: \.isUppercase)
     }
 
     static func sectionProblems(_ kind: IssueKind, body: String) -> [String] {
