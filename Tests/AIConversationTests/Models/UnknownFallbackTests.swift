@@ -134,12 +134,13 @@ struct UnknownFallbackTests {
     }
 
     @Test(
-        "a malformed rich text, table or products part decodes to .unknown",
+        "a malformed rich text, table, products or suggestions part decodes to .unknown",
         arguments: [
             #"{"type":"rich_text","part_id":"p_1"}"#,
             #"{"type":"rich_text","part_id":"p_1","blocks":[{"type":"paragraph"}]}"#,
             #"{"type":"table","part_id":"t_1","columns":[{"header":"Size"}]}"#,
-            #"{"type":"products","part_id":"pr_1","products":[{"id":"sku_1","title":"Shirt"}]}"#
+            #"{"type":"products","part_id":"pr_1","products":[{"id":"sku_1","title":"Shirt"}]}"#,
+            #"{"type":"suggestions","part_id":"s_1","suggestions":[{"id":"outfit_1","title":"Outfit 1"}]}"#
         ]
     )
     func malformedPartIsUnknown(json: String) throws {
@@ -171,6 +172,7 @@ struct UnknownFallbackTests {
             #"{"action":"append_span","block_index":0,"span":{"type":"link","text":"Size guide"}}"#,
             #"{"action":"append_item","block_index":0,"item":{}}"#,
             #"{"action":"append_product","product":{"id":"sku_1","title":"Shirt"}}"#,
+            #"{"action":"append_suggestion","suggestion":{"id":"outfit_1","title":"Outfit 1"}}"#,
             #"{"action":"append_row","row":"not a row"}"#,
             #"{"action":"end_block"}"#
         ]
