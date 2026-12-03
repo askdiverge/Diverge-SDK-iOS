@@ -12,19 +12,22 @@ import IssueContract
 @Suite("Issue forms — match the contract")
 struct IssueFormsTests {
 
-    @Test("each type's form sets that type and requires exactly its sections", arguments: IssueKind.allCases)
-    func formRequiresContractSections(kind: IssueKind) throws {
+    @Test("each type's form sets that type and has exactly its sections, in order", arguments: IssueKind.allCases)
+    func formHasContractSections(kind: IssueKind) throws {
         let form = try makeSUT(kind)
 
         #expect(form.type == kind.rawValue)
-        #expect(Set(form.requiredLabels) == Set(kind.requiredSections))
+        #expect(form.fields.map(\.label) == kind.sections)
+        #expect(form.fields.filter(\.isRequired).map(\.label) == kind.requiredSections)
     }
 
-    @Test("each form's Area options are the contract's areas, in order", arguments: IssueKind.allCases)
+    @Test("each form's Area is a multiple-choice dropdown of the contract's areas, in order", arguments: IssueKind.allCases)
     func formOffersContractAreas(kind: IssueKind) throws {
-        let form = try makeSUT(kind)
+        let area = try #require(try makeSUT(kind).fields.first { $0.label == IssueContract.areaSection })
 
-        #expect(form.areaOptions.map { IssueContract.areaPrefix + $0 } == IssueContract.areas.map(\.name))
+        #expect(area.type == "dropdown")
+        #expect(area.isMultiple)
+        #expect(area.options.map { IssueContract.areaPrefix + $0 } == IssueContract.areas.map(\.name))
     }
 
     private func makeSUT(_ kind: IssueKind) throws -> IssueForm {
@@ -41,31 +44,44 @@ struct IssueFormsTests {
 /// the forms in this repository use (two-space indentation, one field per `- type:` item).
 private struct IssueForm {
 
+    /// One input of the form; `markdown` items have no label and are left out.
+    struct Field {
+        let type: String
+        let label: String
+        let isRequired: Bool
+        let isMultiple: Bool
+        let options: [String]
+    }
+
     let type: String?
-    let requiredLabels: [String]
-    let areaOptions: [String]
+    let fields: [Field]
 
     init(yaml: String) {
         let lines = yaml.split(separator: "\n").map(String.init)
-        self.type = lines.first { $0.hasPrefix("type: ") }.map { String($0.dropFirst("type: ".count)) }
+        self.type = Self.value(of: "type: ", in: lines)
 
-        var fields: [[String]] = []
+        var items: [[String]] = []
         for line in lines {
             if line.hasPrefix("  - type: ") {
-                fields.append([])
-            } else if !fields.isEmpty {
-                fields[fields.count - 1].append(line)
+                items.append([line])
+            } else if !items.isEmpty {
+                items[items.count - 1].append(line)
             }
         }
-        func label(_ field: [String]) -> String? {
-            field.first { $0.hasPrefix("      label: ") }.map { String($0.dropFirst("      label: ".count)) }
+        self.fields = items.compactMap { item in
+            guard let type = Self.value(of: "  - type: ", in: item),
+                  let label = Self.value(of: "      label: ", in: item) else { return nil }
+            return Field(
+                type: type,
+                label: label,
+                isRequired: item.contains("      required: true"),
+                isMultiple: item.contains("      multiple: true"),
+                options: item.filter { $0.hasPrefix("        - ") }.map { String($0.dropFirst("        - ".count)) }
+            )
         }
-        self.requiredLabels = fields
-            .filter { $0.contains("      required: true") }
-            .compactMap(label)
-        self.areaOptions = fields
-            .first { label($0) == IssueContract.areaSection }?
-            .filter { $0.hasPrefix("        - ") }
-            .map { String($0.dropFirst("        - ".count)) } ?? []
+    }
+
+    private static func value(of prefix: String, in lines: [String]) -> String? {
+        lines.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
     }
 }

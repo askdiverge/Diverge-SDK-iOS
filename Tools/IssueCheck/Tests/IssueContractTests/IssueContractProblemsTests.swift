@@ -61,7 +61,9 @@ struct IssueContractProblemsTests {
         ("chat opens blank on launch", "Start the title with a capital letter."),
         ("[Bug] Chat opens blank", "Keep the title a plain description: the type, area and priority are set on the issue, not written in the title."),
         ("Chat opens blank (high prio)", "Keep the title a plain description: the type, area and priority are set on the issue, not written in the title."),
-        ("URGENT chat opens blank", "Keep the title a plain description: the type, area and priority are set on the issue, not written in the title.")
+        ("URGENT chat opens blank", "Keep the title a plain description: the type, area and priority are set on the issue, not written in the title."),
+        ("Urgent: chat opens blank", "Keep the title a plain description: the type, area and priority are set on the issue, not written in the title."),
+        ("xcodebuild fails with the 6.2 toolchain", "Start the title with a capital letter.")
     ])
     func titleRules(title: String, expected: String) {
         let problems = IssueContract.problems(of: makeSUT(title: title))
@@ -74,6 +76,11 @@ struct IssueContractProblemsTests {
         "iPhone 16 layout clips the composer",
         "setMetadata drops nested arrays",
         "`AIChat` leaks its view model",
+        "聊天界面在首次启动时显示空白页面",
+        "تظهر شاشة المحادثة فارغة عند التشغيل",
+        "setMetadata(priority:) drops the value",
+        "[String: Any] metadata is rejected",
+        "Urgent banner is clipped on iPad",
         "Ten chars!",
         String(repeating: "A", count: 100)
     ])
@@ -97,6 +104,30 @@ struct IssueContractProblemsTests {
         let problems = IssueContract.problems(of: makeSUT(body: body))
 
         #expect(problems == ["Fill in the \"### SDK version\" section of the Bug form."])
+    }
+
+    @Test("a heading or a fenced form label inside an answer stays part of that answer")
+    func headingsInsideAnswersAreKept() {
+        let body = Self.bugBody.replacingOccurrences(
+            of: "The chat opens blank.",
+            with: "## Summary\n\nThe chat opens blank.\n\n```\n### Area\nlog output\n```"
+        )
+
+        let problems = IssueContract.problems(of: makeSUT(body: body))
+
+        #expect(problems.isEmpty)
+        #expect(IssueContract.formAreas(in: body) == ["area: ui"])
+    }
+
+    @Test("a form label pasted into an earlier answer does not replace the form's own section")
+    func lastFormLabelWins() {
+        let body = Self.bugBody.replacingOccurrences(
+            of: "The chat opens blank.",
+            with: "The chat opens blank.\n\n### Area\n\nfrom another issue"
+        )
+
+        #expect(IssueContract.problems(of: makeSUT(body: body)).isEmpty)
+        #expect(IssueContract.formAreas(in: body) == ["area: ui"])
     }
 
     @Test("an issue with no area asks for one; an area label alone is enough")

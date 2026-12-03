@@ -39,13 +39,17 @@ struct IssueContractLabelTests {
         #expect(changes == LabelChanges(add: [], remove: []))
     }
 
-    @Test("the label set is the areas then needs-triage, with unique names")
-    func labelSet() {
-        let names = IssueContract.labels.map(\.name)
-
-        #expect(names.last == "needs-triage")
-        #expect(Set(names).count == names.count)
-        #expect(IssueContract.areas.allSatisfy { $0.name.hasPrefix(IssueContract.areaPrefix) })
+    @Test("the label names GitHub stores are pinned")
+    func labelNames() {
+        #expect(IssueContract.labels.map(\.name) == [
+            "area: ui",
+            "area: engine",
+            "area: networking",
+            "area: sample",
+            "area: docs",
+            "area: infrastructure",
+            "needs-triage"
+        ])
     }
 
     private func makeSUT(area: String, labels: [String] = [], priority: String? = nil) -> IssueSnapshot {

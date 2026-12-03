@@ -52,12 +52,20 @@ struct FormSectionsTests {
         #expect(sections["The work"] == "##not-a-heading\n#1 first")
     }
 
-    @Test("headings match case-insensitively and the first of two equal headings wins")
-    func headingLookupIsForgiving() {
+    @Test("form labels match case-insensitively and the last of two equal labels wins")
+    func labelLookupIsForgiving() {
         let sections = makeSUT("### area\n\nui\n\n### Area\n\ndocs")
 
-        #expect(sections["Area"] == "ui")
+        #expect(sections["Area"] == "docs")
         #expect(IssueContract.formAreas(in: "### area\n\nui") == ["area: ui"])
+    }
+
+    @Test("a heading that is not a form label is text in the answer above it")
+    func otherHeadingsAreText() {
+        let sections = makeSUT("### The work\n\n## Steps\n\n1. Update\n\n### Notes\n\nNone")
+
+        #expect(sections["The work"] == "## Steps\n\n1. Update\n\n### Notes\n\nNone")
+        #expect(sections["Steps"] == nil)
     }
 
     private func makeSUT(_ body: String) -> FormSections {

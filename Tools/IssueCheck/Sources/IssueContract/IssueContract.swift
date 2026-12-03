@@ -118,9 +118,7 @@ private extension IssueContract {
         if self.startsLowercase(text) {
             problems.append("Start the title with a capital letter.")
         }
-        // Tags that belong in the type, labels or priority: "[Bug]", "(high prio)", "urgent".
-        let tagged = /^\s*\[[^\]]*\]|\((?:[^)]*\b)?prio(?:rity)?\b[^)]*\)|\b(?:urgent|asap)\b/
-        if text.firstMatch(of: tagged.ignoresCase()) != nil {
+        if self.isTagged(text) {
             problems.append(
                 "Keep the title a plain description: the type, area and priority are set on the issue, not written in the title."
             )
@@ -128,12 +126,27 @@ private extension IssueContract {
         return problems
     }
 
-    /// Whether the first word has no capital at all. Product names and code such as `iOS`,
-    /// `iPhone` or `setMetadata` carry one later in the word and count as capitalised.
+    /// Whether the title starts with a lowercase letter and its first word has no capital.
+    /// Product names and code such as `iOS`, `iPhone` or `setMetadata` carry a capital later
+    /// in the word, and scripts without letter case have none to ask for.
     static func startsLowercase(_ text: String) -> Bool {
         let word = text.prefix { !$0.isWhitespace && $0 != ":" }
-        guard let first = word.first, first.isLetter else { return false }
+        guard word.first?.isLowercase == true else { return false }
         return !word.contains(where: \.isUppercase)
+    }
+
+    /// Whether the title carries a tag that belongs in the type, labels or priority: a
+    /// leading `[Bug]`, a parenthesised `(high prio)`, a shouted `URGENT` or `ASAP`, or an
+    /// `Urgent:` prefix. Code such as `[String: Any]` or `setMetadata(priority:)` is not a tag.
+    static func isTagged(_ text: String) -> Bool {
+        let leadingTag = /^\[[\w \/-]+\]/
+        let priorityNote = /(?:^|\s)\([^)]*\bprio(?:rity)?\b[^)]*\)/.ignoresCase()
+        let shouted = /\b(?:URGENT|ASAP)\b/
+        let prefix = /^(?:urgent|asap)\s*[:!–-]/.ignoresCase()
+        return text.firstMatch(of: leadingTag) != nil
+            || text.firstMatch(of: priorityNote) != nil
+            || text.firstMatch(of: shouted) != nil
+            || text.firstMatch(of: prefix) != nil
     }
 
     static func sectionProblems(_ kind: IssueKind, body: String) -> [String] {

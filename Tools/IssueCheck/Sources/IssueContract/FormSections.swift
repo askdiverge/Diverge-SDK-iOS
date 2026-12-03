@@ -6,8 +6,12 @@
 import Foundation
 
 /// The answers in an issue body written by an issue form: each field becomes a
-/// `### <label>` heading followed by its answer. Headings match case-insensitively, and the
-/// first of two equal headings wins.
+/// `### <label>` heading followed by its answer.
+///
+/// Only the forms' own labels (``IssueKind/allSections``) start a section, matched
+/// case-insensitively and outside code fences, so a heading the reporter writes inside an
+/// answer stays part of that answer. When a label appears twice the last one wins: a form
+/// writes its fields in order, so a copy pasted into an earlier answer comes first.
 package struct FormSections: Sendable {
 
     /// The text GitHub writes under a heading whose optional field was left empty.
@@ -15,24 +19,28 @@ package struct FormSections: Sendable {
 
     private let answers: [String: String]
 
-    /// Reads every `##` or deeper heading in `body` and the trimmed text up to the next one.
+    /// Reads the answer under each form label in `body`, trimmed.
     package init(body: String) {
         var answers: [String: String] = [:]
-        var heading: String?
+        var section: String?
         var lines: [Substring] = []
+        var inFence = false
         for line in body.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
-            guard let title = Self.heading(in: line) else {
+            if Self.isFence(line) {
+                inFence.toggle()
+            }
+            guard !inFence, let label = Self.formLabel(in: line) else {
                 lines.append(line)
                 continue
             }
-            if let heading, answers[heading] == nil {
-                answers[heading] = Self.trimmed(lines)
+            if let section {
+                answers[section] = Self.trimmed(lines)
             }
-            heading = title.lowercased()
+            section = label
             lines = []
         }
-        if let heading, answers[heading] == nil {
-            answers[heading] = Self.trimmed(lines)
+        if let section {
+            answers[section] = Self.trimmed(lines)
         }
         self.answers = answers
     }
@@ -53,12 +61,20 @@ package struct FormSections: Sendable {
 
 private extension FormSections {
 
-    /// The title of a Markdown heading of level two or deeper, or `nil` for any other line.
-    static func heading(in line: Substring) -> String? {
+    /// The lowercased form label of a Markdown heading of level two or deeper, or `nil` for
+    /// any other line, including a heading that is not a form label.
+    static func formLabel(in line: Substring) -> String? {
         let hashes = line.prefix { $0 == "#" }
         let rest = line.dropFirst(hashes.count)
         guard hashes.count >= 2, rest.first == " " || rest.first == "\t" else { return nil }
-        return rest.trimmingCharacters(in: .whitespaces)
+        let label = rest.trimmingCharacters(in: .whitespaces).lowercased()
+        return IssueKind.allSections.contains(label) ? label : nil
+    }
+
+    /// Whether `line` opens or closes a fenced code block.
+    static func isFence(_ line: Substring) -> Bool {
+        let text = line.drop { $0 == " " }
+        return text.hasPrefix("```") || text.hasPrefix("~~~")
     }
 
     static func trimmed(_ lines: [Substring]) -> String {
