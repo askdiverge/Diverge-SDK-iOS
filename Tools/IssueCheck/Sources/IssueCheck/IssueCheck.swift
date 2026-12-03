@@ -14,8 +14,12 @@ enum IssueCheck {
     static let defaultRepository = "askdiverge/Diverge-SDK-iOS"
 
     static func main() {
+        // A request body is written to `gh` through a pipe. If `gh` exits first, the write
+        // fails with an error the tool reports, instead of SIGPIPE ending it silently.
+        signal(SIGPIPE, SIG_IGN)
         let environment = ProcessInfo.processInfo.environment
-        let github = GitHubCLI(repository: environment["GITHUB_REPOSITORY"] ?? Self.defaultRepository)
+        let repository = environment["GITHUB_REPOSITORY"].flatMap { $0.isEmpty ? nil : $0 }
+        let github = GitHubClient(repository: repository ?? Self.defaultRepository, transport: GitHubCLI())
         do {
             switch try Command(arguments: Array(CommandLine.arguments.dropFirst()), environment: environment) {
             case let .check(issue, apply):

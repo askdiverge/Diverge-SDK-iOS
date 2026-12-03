@@ -17,7 +17,7 @@ extension IssueCheck {
     ///
     /// A sweep checks every issue in the queue even when some fail, and then throws
     /// ``GitHubError/sweep(failed:)``.
-    static func check(issue: Int?, apply: Bool, github: GitHubCLI) throws(GitHubError) {
+    static func check(issue: Int?, apply: Bool, github: GitHubClient) throws(GitHubError) {
         if let issue {
             try Self.checkIssue(issue, apply: apply, github: github)
             return
@@ -54,9 +54,12 @@ extension IssueCheck {
 
 private extension IssueCheck {
 
-    static func checkIssue(_ number: Int, apply: Bool, github: GitHubCLI) throws(GitHubError) {
+    static func checkIssue(_ number: Int, apply: Bool, github: GitHubClient) throws(GitHubError) {
         let issue = try github.get("issues/\(number)", as: GitHubIssue.self)
-        guard issue.isOpenIssue else { return }
+        guard issue.isOpenIssue else {
+            print("#\(number): not an open issue, skipped")
+            return
+        }
 
         let snapshot = issue.snapshot
         let changes = IssueContract.labelChanges(for: snapshot)
@@ -78,17 +81,17 @@ private extension IssueCheck {
         try Self.updateComment(on: number, problems: problems, github: github)
     }
 
-    static func apply(_ changes: LabelChanges, to number: Int, github: GitHubCLI) throws(GitHubError) {
+    static func apply(_ changes: LabelChanges, to number: Int, github: GitHubClient) throws(GitHubError) {
         if !changes.add.isEmpty {
             try github.send("POST", "issues/\(number)/labels", body: LabelNames(labels: changes.add))
         }
         for name in changes.remove {
-            try github.send("DELETE", "issues/\(number)/labels/\(GitHubCLI.pathSegment(name))")
+            try github.send("DELETE", "issues/\(number)/labels/\(GitHubClient.pathSegment(name))")
         }
     }
 
     /// Writes, replaces or deletes the check's comment so it lists exactly `problems`.
-    static func updateComment(on number: Int, problems: [String], github: GitHubCLI) throws(GitHubError) {
+    static func updateComment(on number: Int, problems: [String], github: GitHubClient) throws(GitHubError) {
         let existing = try github.getAll("issues/\(number)/comments?per_page=100", as: GitHubComment.self)
             .first { $0.user?.type == "Bot" && $0.body?.hasPrefix(Self.commentMarker) == true }
 
@@ -105,13 +108,13 @@ private extension IssueCheck {
         } else {
             try github.send("POST", "issues/\(number)/comments", body: CommentBody(body: body))
         }
-        print("#\(number): \(problems.count) problems reported.")
+        print("#\(number): reported \(problems.count) \(problems.count == 1 ? "problem" : "problems")")
     }
 
     /// The open issues waiting for a priority. Setting an issue field sends no issue event,
     /// so the scheduled run reads this queue to take `needs-triage` off triaged issues.
-    static func triageQueue(_ github: GitHubCLI) throws(GitHubError) -> [Int] {
-        let label = GitHubCLI.pathSegment(IssueContract.needsTriage.name)
+    static func triageQueue(_ github: GitHubClient) throws(GitHubError) -> [Int] {
+        let label = GitHubClient.pathSegment(IssueContract.needsTriage.name)
         return try github.getAll("issues?state=open&labels=\(label)&per_page=100", as: GitHubIssue.self)
             .filter(\.isOpenIssue)
             .map(\.number)

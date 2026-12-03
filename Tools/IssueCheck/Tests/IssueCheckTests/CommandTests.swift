@@ -9,7 +9,7 @@ import Testing
 @Suite("Command — parsing the command line")
 struct CommandTests {
 
-    @Test("check and labels print by default and write only with --apply", arguments: [
+    @Test("check and labels parse --apply, which is off by default", arguments: [
         (["check", "12"], Command.check(issue: 12, apply: false)),
         (["check", "--apply", "12"], Command.check(issue: 12, apply: true)),
         (["check"], Command.check(issue: nil, apply: false)),

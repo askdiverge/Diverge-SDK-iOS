@@ -10,7 +10,7 @@ extension IssueCheck {
     /// Prints each contract label that is missing from the repository or differs in colour
     /// or description, and creates or updates it when `apply` is set. Labels outside the
     /// contract are kept.
-    static func syncLabels(apply: Bool, github: GitHubCLI) throws(GitHubError) {
+    static func syncLabels(apply: Bool, github: GitHubClient) throws(GitHubError) {
         let existing = try github.getAll("labels?per_page=100", as: GitHubLabel.self)
         for label in IssueContract.labels {
             let current = existing.first { $0.name == label.name }
@@ -24,7 +24,7 @@ extension IssueCheck {
             } else {
                 try github.send(
                     "PATCH",
-                    "labels/\(GitHubCLI.pathSegment(label.name))",
+                    "labels/\(GitHubClient.pathSegment(label.name))",
                     body: LabelUpdate(color: label.color, description: label.description)
                 )
             }

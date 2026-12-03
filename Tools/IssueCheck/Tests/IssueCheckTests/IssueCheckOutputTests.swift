@@ -30,6 +30,6 @@ struct IssueCheckOutputTests {
         ("a/b", "a%2Fb")
     ])
     func pathSegment(name: String, expected: String) {
-        #expect(GitHubCLI.pathSegment(name) == expected)
+        #expect(GitHubClient.pathSegment(name) == expected)
     }
 }
