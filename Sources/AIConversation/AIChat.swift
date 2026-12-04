@@ -115,7 +115,7 @@ public final class AIChat {
             onDeleteData: configuration.deleteData,
             baseURL: configuration.environment.baseURL,
             sdkVersion: VersionInfo.current,
-            clientProfiles: [.productRecommendation]
+            clientProfiles: Self.requestedClientProfiles
         )
     }
 

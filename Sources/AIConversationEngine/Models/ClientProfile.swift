@@ -26,6 +26,13 @@ package enum ClientProfile: String, CaseIterable, Sendable {
     /// Conversational search with product cards. The backend registers the product search and
     /// recommendation tools for it.
     case productRecommendation = "product-recommendation"
+
+    /// Customer service in the chat: contact, support-ticket and custom forms
+    /// (`show_contact_form`, `show_support_ticket`, `show_form`), handover to a human agent and
+    /// the livechat session that follows (`request_human_agent`), and photo requests
+    /// (`request_image_upload`). The backend offers these to the assistant, and describes forms and
+    /// livechat in `/config`, for builds that request it. The Android SDK sends the same value.
+    case customerService = "customer-service"
 }
 
 extension ClientProfile {
