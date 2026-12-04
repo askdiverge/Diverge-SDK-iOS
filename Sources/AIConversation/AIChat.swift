@@ -109,14 +109,7 @@ public final class AIChat {
         self.sessionMetadata = sessionMetadata
         self.viewIdentity = viewIdentity
         // The  hooks wire straight to the service / token store.
-        self.service = ChatService(
-            tokenProvider: configuration.tokenProvider,
-            onResetConversation: configuration.resetConversation,
-            onDeleteData: configuration.deleteData,
-            baseURL: configuration.environment.baseURL,
-            sdkVersion: VersionInfo.current,
-            clientProfiles: Self.requestedClientProfiles
-        )
+        self.service = Self.makeService(for: configuration)
     }
 
     /// Picks up the configuration registered via ``configure(_:)``. Calling this before

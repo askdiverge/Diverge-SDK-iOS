@@ -4,9 +4,8 @@
 
 ### Changed
 
-- The SDK now tells the Diverge backend that this build can show customer service in the chat:
-  forms, livechat and photo requests, as the Android SDK has since 1.1.0. Once the backend acts on
-  it, the assistant offers these only to app versions that can show them.
+- The SDK now sends the `customer-service` client profile, as the Android SDK has since 1.1.0, so
+  the Diverge backend knows this build shows forms, the handover to a person and photo requests.
 
 ## [1.1.1] - 2026-11-27
 

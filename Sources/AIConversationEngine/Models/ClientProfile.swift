@@ -30,8 +30,9 @@ package enum ClientProfile: String, CaseIterable, Sendable {
     /// Customer service in the chat: contact, support-ticket and custom forms
     /// (`show_contact_form`, `show_support_ticket`, `show_form`), handover to a human agent and
     /// the livechat session that follows (`request_human_agent`), and photo requests
-    /// (`request_image_upload`). The backend offers these to the assistant, and describes forms and
-    /// livechat in `/config`, for builds that request it. The Android SDK sends the same value.
+    /// (`request_image_upload`). Requesting it tells the backend this build shows customer
+    /// service; the backend keeps customer service from a build below 1.1.0 that does not request
+    /// it. The Android SDK sends the same value.
     case customerService = "customer-service"
 }
 
