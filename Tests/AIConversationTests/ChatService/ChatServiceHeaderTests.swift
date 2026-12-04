@@ -60,6 +60,7 @@ struct ChatServiceHeaderTests {
         #expect(ChatService.sdkVersionHeader == "X-Diverge-SDK-Version")
         #expect(ChatService.clientProfileHeader == "X-Diverge-Client-Profile")
         #expect(ClientProfile.productRecommendation.rawValue == "product-recommendation")
+        #expect(ClientProfile.customerService.rawValue == "customer-service")
     }
 
     @Test("the profile list sends each value once, in declaration order, comma-separated")
