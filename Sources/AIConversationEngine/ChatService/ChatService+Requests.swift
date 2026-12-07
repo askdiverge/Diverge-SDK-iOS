@@ -27,7 +27,7 @@ extension ChatService {
     ///
     /// Session-level headers apply only when a request doesn't set the same
     /// header itself — the SSE request overrides `Accept` with `text/event-stream`.
-    static func makeSession() -> URLSession {
+    package static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never

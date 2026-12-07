@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The SDK now sends the `customer-service` client profile, as the Android SDK has since 1.1.0, so
+  the Diverge backend knows this build shows forms, the handover to a person and photo requests.
+
 ## [1.1.1] - 2026-11-27
 
 ### Added
