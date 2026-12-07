@@ -11,10 +11,14 @@ Per-release guides for host apps integrating the **iOS** Diverge SDK.
 ## What each release gets from the backend
 
 Every release calls the chatbot API at `/api/v1/`. That version never takes a breaking change: a
-breaking change comes with a new API version and a new major SDK. Each release also tells the
-backend what it can show, in the `X-Diverge-SDK-Version` and `X-Diverge-Client-Profile` headers,
-and the backend keeps customer service (forms, the handover to a person and photo requests) from a
-release that can't show it. That rule rolls out together with SDK 1.1.2.
+breaking change comes with a new API version and a new major SDK.
+
+Every release also sends `X-Diverge-SDK-Platform`, `X-Diverge-SDK-Version` and
+`X-Diverge-Client-Profile`. With them the backend keeps customer service (forms, the handover to a
+person and photo requests) from a release that can't show it: an iOS or Android release below 1.1.0
+whose profile doesn't list `customer-service`. Releases 1.1.0 and 1.1.1 show customer service
+without listing it, and the backend lets them through by their version. Diverge switches this rule
+on in the backend separately from any SDK release; an app on 1.1.0 or later is unaffected by it.
 
 | SDK | API | Client profile | Shows |
 |-----|-----|----------------|-------|
