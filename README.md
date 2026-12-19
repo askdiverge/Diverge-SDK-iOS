@@ -63,7 +63,8 @@ after the presentation ends unless you want the session to outlive it. Every `AI
 ## Configuration
 
 `tokenProvider`, `resetConversation` and `deleteData` are required — the SDK never mints or stores
-credentials, it calls back to the host for them.
+credentials, it calls back to the host for them. [Session tokens](#session-tokens) says what each
+one should do.
 
 **`contextProvider`** — resolved on every send, so the assistant can answer against what the user is
 actually looking at rather than the message alone. Return whatever describes the current screen: the
@@ -140,6 +141,49 @@ before they are released. The SDK owns the URLs for both.
 ```swift
 environment: .development
 ```
+
+## Session tokens
+
+Your backend mints visitor tokens with your Diverge API key; the SDK asks for them through
+`tokenProvider` and `resetConversation`. A token lasts 7 days from when it was issued, and its `exp`
+claim says when it expires.
+
+- **`tokenProvider`** runs when a chat has no token: at its first request (each `AIChat` asks
+  once), after a successful `deleteData`, after a `resetConversation` that threw, and after a
+  conversation or configuration request is rejected with 401. Until the visitor's token expires,
+  return it, so the chat continues the visitor's conversation. Once it has expired, exchange it
+  with [`POST /api/v1/chat/auth/reset`][auth-reset], which keeps the visitor and starts a new
+  conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days past expiry,
+  or after the visitor's data was deleted), mint a new visitor with
+  [`POST /api/v1/chat/auth`][auth]. Store the new token as the visitor's current one before
+  returning it.
+- **`resetConversation`** runs when the visitor starts a new conversation. Exchange the current
+  token with `/auth/reset`, which keeps the visitor and starts an empty conversation, or mint a new
+  visitor with `/auth` when there is none or the exchange answers 401; store the new token as the
+  visitor's current one and return it.
+- **`deleteData`** runs when the visitor deletes their data. Delete the data of the visitor whose
+  token you hold with [`DELETE /api/v1/chat`][delete] and that token as the bearer; if that answers 401,
+  exchange the token with `/auth/reset` and try once more with the new one. Once the deletion
+  succeeds, forget the stored token before returning: the API no longer accepts it, so the next
+  `tokenProvider` call mints a new visitor. If there is no stored token because this hook or a
+  `visitor.data.deleted` event already removed it, the data is deleted: return. Throw in every
+  other case, so the visitor is not told their data was deleted when your backend cannot confirm
+  it.
+
+A token the API refuses keeps the chat's requests failing until `tokenProvider` returns one the API
+accepts. When the visitor's data is deleted elsewhere, the API sends a signed `visitor.data.deleted`
+webhook if webhook delivery is configured for the chatbot in that environment: once its signature
+checks out, forget the stored token whose `sub` claim is the event's `visitor.id`. Without webhook
+delivery, a refused token stays until it expires. `DELETE /api/v1/chat` deletes only the visitor
+whose token it is given. A visitor you replaced with a new one because `/auth/reset` refused its
+token (more than 30 days past expiry) keeps its conversations, which no API call can delete
+afterwards. Every `/auth/reset` starts a new conversation: called on every `tokenProvider` call, it
+starts one each time a chat asks for a token, usually each time it opens, and the visitor never sees
+their earlier messages.
+
+[auth]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth
+[auth-reset]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth/reset
+[delete]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat
 
 ## Session metadata
 
