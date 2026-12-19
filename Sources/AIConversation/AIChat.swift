@@ -258,9 +258,36 @@ public extension AIChat {
 
 #if os(macOS)
         /// - Parameters:
-        ///   - tokenProvider: Supplies a JWT on demand from the host.
-        ///   - resetConversation: Ends the conversation and demand fresh-session token from host.
-        ///   - deleteData: Ends the session and request that host wipes visitor data.
+        ///   - tokenProvider: Returns the visitor's current session token. Called when this chat
+        ///     has no token: at its first request, after a successful `deleteData`, after a
+        ///     `resetConversation` that threw, and after a conversation or configuration request is
+        ///     rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
+        ///     when), return it, so the chat continues the visitor's conversation. Once it has
+        ///     expired, exchange it with `/auth/reset`, which keeps the visitor and starts a new
+        ///     conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days
+        ///     past expiry, or after the visitor's data was deleted), mint a new visitor with `POST
+        ///     /api/v1/chat/auth`. Store the new token as the visitor's current one before
+        ///     returning it. A token the API refuses keeps the chat's requests failing until this
+        ///     returns one the API accepts; with webhook delivery configured for the chatbot,
+        ///     forget the stored token whose `sub` claim is the `visitor.id` of a signed
+        ///     `visitor.data.deleted` event whose signature checks out.
+        ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth)
+        ///   - resetConversation: Called when the visitor starts a new conversation. Exchange the
+        ///     current token with `POST /api/v1/chat/auth/reset`, which keeps the visitor and
+        ///     starts an empty conversation, or mint a new visitor with `POST /api/v1/chat/auth`
+        ///     when there is none or the exchange answers 401; store the new token as the visitor's
+        ///     current one and return it.
+        ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth/reset)
+        ///   - deleteData: Called when the visitor deletes their data. Delete the data of the
+        ///     visitor whose token you hold with `DELETE /api/v1/chat` and that token as the
+        ///     bearer, which deletes only the visitor that token belongs to; if that answers 401,
+        ///     exchange the token with `/auth/reset` and try once more with the new one. Once the
+        ///     deletion succeeds, forget the stored token before returning: the API no longer
+        ///     accepts it, and the next `tokenProvider` call mints a new visitor. If there is no
+        ///     stored token because this hook or a `visitor.data.deleted` event already removed it,
+        ///     the data is deleted: return. Throw in every other case, so the visitor is not told
+        ///     their data was deleted when your backend cannot confirm it.
+        ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
         ///   - contextProvider: Per-message page/screen context, resolved at send time.
         ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
         ///     name); it is forwarded verbatim to the backend, so the host must not pass PII through
@@ -304,9 +331,36 @@ public extension AIChat {
         }
 #else
         /// - Parameters:
-        ///   - tokenProvider: Supplies a JWT on demand from the host.
-        ///   - resetConversation: Ends the conversation and demand fresh-session token from host.
-        ///   - deleteData: Ends the session and request that host wipes visitor data.
+        ///   - tokenProvider: Returns the visitor's current session token. Called when this chat
+        ///     has no token: at its first request, after a successful `deleteData`, after a
+        ///     `resetConversation` that threw, and after a conversation or configuration request is
+        ///     rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
+        ///     when), return it, so the chat continues the visitor's conversation. Once it has
+        ///     expired, exchange it with `/auth/reset`, which keeps the visitor and starts a new
+        ///     conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days
+        ///     past expiry, or after the visitor's data was deleted), mint a new visitor with `POST
+        ///     /api/v1/chat/auth`. Store the new token as the visitor's current one before
+        ///     returning it. A token the API refuses keeps the chat's requests failing until this
+        ///     returns one the API accepts; with webhook delivery configured for the chatbot,
+        ///     forget the stored token whose `sub` claim is the `visitor.id` of a signed
+        ///     `visitor.data.deleted` event whose signature checks out.
+        ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth)
+        ///   - resetConversation: Called when the visitor starts a new conversation. Exchange the
+        ///     current token with `POST /api/v1/chat/auth/reset`, which keeps the visitor and
+        ///     starts an empty conversation, or mint a new visitor with `POST /api/v1/chat/auth`
+        ///     when there is none or the exchange answers 401; store the new token as the visitor's
+        ///     current one and return it.
+        ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth/reset)
+        ///   - deleteData: Called when the visitor deletes their data. Delete the data of the
+        ///     visitor whose token you hold with `DELETE /api/v1/chat` and that token as the
+        ///     bearer, which deletes only the visitor that token belongs to; if that answers 401,
+        ///     exchange the token with `/auth/reset` and try once more with the new one. Once the
+        ///     deletion succeeds, forget the stored token before returning: the API no longer
+        ///     accepts it, and the next `tokenProvider` call mints a new visitor. If there is no
+        ///     stored token because this hook or a `visitor.data.deleted` event already removed it,
+        ///     the data is deleted: return. Throw in every other case, so the visitor is not told
+        ///     their data was deleted when your backend cannot confirm it.
+        ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
         ///   - contextProvider: Per-message page/screen context, resolved at send time.
         ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
         ///     name); it is forwarded verbatim to the backend, so the host must not pass PII through

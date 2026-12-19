@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The README and the hook documentation say how each hook should use visitor auth: `tokenProvider`
+  returns the visitor's current token, exchanging it with `/auth/reset` only once it has expired,
+  minting a new visitor with `/auth` when there is none or `/auth/reset` answers 401, and storing
+  the new token; `resetConversation` is where the visitor starts a new conversation; `deleteData`
+  should forget the stored token once the deletion succeeds, and throw whenever the host cannot
+  confirm the visitor's data was deleted. A host with webhook delivery forgets the stored token
+  whose `sub` is the `visitor.id` of a `visitor.data.deleted` event once its signature checks out. A
+  `tokenProvider` that resets on every call starts a new conversation each time the chat opens, and
+  the visitor never sees their earlier messages.
+
 ## [1.1.1] - 2026-11-27
 
 ### Added
