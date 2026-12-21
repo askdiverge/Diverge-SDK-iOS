@@ -93,6 +93,18 @@ struct ChatViewModelLivechatTests {
         #expect(viewModel.livechatControl == .offline)
     }
 
+    @Test("without customer service, livechat is never read and the header control stays hidden")
+    func livechatWithoutCustomerService() async throws {
+        let (viewModel, service, _) = self.makeSUT(features: [.productRecommendations])
+
+        viewModel.startLivechat(with: try Self.config())
+
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(viewModel.livechatControl == .hidden)
+        #expect(service.livechatSyncCallCount == 0)
+    }
+
     @Test("during a session the control ends it, even with livechat switched off")
     func controlDuringSession() async throws {
         let (viewModel, service, _) = self.makeSUT()
@@ -318,12 +330,17 @@ extension ChatViewModelLivechatTests {
 
     func makeSUT(
         _ stub: MockChatService.Stub = .init(),
-        provider: StubChatProviding = StubChatProviding()
+        provider: StubChatProviding = StubChatProviding(),
+        features: Set<AIChat.Feature> = Set(AIChat.Feature.allCases)
     ) -> (viewModel: ChatView.ViewModel, service: MockChatService, provider: StubChatProviding) {
         let service = MockChatService(stub)
         // Ends the poll loop at its first wait, so only the reads a test triggers run.
         let livechat = LivechatSession(service: service) { _ in throw CancellationError() }
-        return (ChatView.ViewModel.forTesting(provider: provider, livechat: livechat), service, provider)
+        return (
+            ChatView.ViewModel.forTesting(provider: provider, features: features, livechat: livechat),
+            service,
+            provider
+        )
     }
 
     /// Starts livechat on a session in `status`, as the bootstrap read finds it.

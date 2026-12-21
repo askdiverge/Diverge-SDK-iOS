@@ -696,8 +696,10 @@ extension ChatView {
 extension ChatView.ViewModel {
 
     /// Takes `/config`'s livechat block and, when livechat is configured, reads whether a session
-    /// is already open, so a reopened chat picks up where it left off.
+    /// is already open, so a reopened chat picks up where it left off. A chat without customer
+    /// service takes the block of a chatbot without livechat.
     func startLivechat(with config: LivechatConfig) {
+        let config = self.features.contains(.customerService) ? config : .serverDefaults
         self.livechatConfig = config
         guard config.configured else {
             // No session can open, so `inactive` is the state.
