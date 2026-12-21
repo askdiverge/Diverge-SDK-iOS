@@ -64,16 +64,13 @@ struct ChatProviderFeatureTests {
         ]])
     }
 
-    @Test("without product recommendation, streaming product cards never preview")
+    @Test("without product recommendation, product cards still streaming stay off screen")
     func streamedProductsWithoutProductRecommendation() async throws {
-        let mock = MockChatService(.init(sendEvents: [
-            .delta(partId: "pr_1", .products(.start)),
-            .delta(partId: "pr_1", .products(.appendProduct(try Self.card())))
-        ]))
-        let sut: any ChatProviding = ChatProvider(
-            service: mock,
-            pageContext: { nil },
-            acceptsImageUploadPrompts: true,
+        let sut = self.makeSUT(
+            sending: [
+                .delta(partId: "pr_1", .products(.start)),
+                .delta(partId: "pr_1", .products(.appendProduct(try Self.card())))
+            ],
             shownFeatures: [.customerService]
         )
         var snapshots = sut.stream.makeAsyncIterator()
@@ -87,11 +84,8 @@ struct ChatProviderFeatureTests {
     @Test("without customer service, a streamed form part is left out")
     func streamedFormWithoutCustomerService() async throws {
         let form = ShowContactForm(partId: "p_form", fields: [])
-        let mock = MockChatService(.init(sendEvents: [.part(Self.textPart("hello")), .part(.showContactForm(form))]))
-        let sut: any ChatProviding = ChatProvider(
-            service: mock,
-            pageContext: { nil },
-            acceptsImageUploadPrompts: true,
+        let sut = self.makeSUT(
+            sending: [.part(Self.textPart("hello")), .part(.showContactForm(form))],
             shownFeatures: [.productRecommendation]
         )
         var snapshots = sut.stream.makeAsyncIterator()
@@ -115,6 +109,15 @@ struct ChatProviderFeatureTests {
         let mock = MockChatService(.init(historyPages: [MessagePage(messages: [message], nextCursor: nil)]))
         return ChatProvider(
             service: mock,
+            pageContext: { nil },
+            acceptsImageUploadPrompts: true,
+            shownFeatures: shownFeatures
+        )
+    }
+
+    private func makeSUT(sending events: [StreamEvent], shownFeatures: Set<ClientProfile>) -> any ChatProviding {
+        ChatProvider(
+            service: MockChatService(.init(sendEvents: events)),
             pageContext: { nil },
             acceptsImageUploadPrompts: true,
             shownFeatures: shownFeatures

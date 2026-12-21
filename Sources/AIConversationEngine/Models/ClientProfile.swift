@@ -5,9 +5,9 @@
 
 import Foundation
 
-/// A chat feature this SDK build requests from the backend. The build sends every profile it
-/// requests on each authenticated call, as a comma-separated list in
-/// ``ChatService/clientProfileHeader``.
+/// A chat feature a chat requests from the backend: one for each feature the host configures, out
+/// of those this SDK build has UI for. The chat sends every profile it requests on each
+/// authenticated call, as a comma-separated list in ``ChatService/clientProfileHeader``.
 ///
 /// The backend grants a subset of the list and registers the assistant's tools for the granted
 /// profiles only, so one conversation can combine several features while the assistant reaches

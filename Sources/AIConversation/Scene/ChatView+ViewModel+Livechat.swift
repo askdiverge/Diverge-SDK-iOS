@@ -181,7 +181,7 @@ extension ChatView.ViewModel {
 
     /// Sends to the agent while a session is active, otherwise to the assistant. A 409 on the
     /// assistant send has the session read: the draft goes to the agent when one is active, and is
-    /// offered for retry otherwise.
+    /// offered for retry otherwise. A chat without customer service offers it for retry.
     func deliver(
         _ text: String,
         attachments: [OutgoingAttachment],
@@ -196,7 +196,9 @@ extension ChatView.ViewModel {
         do {
             try await provider.send(text, attachments: attachments)
         } catch .livechatActive(let popped) {
-            guard await self.livechat.resumeActive() else { throw .retry(popped: popped, body: nil) }
+            guard self.features.contains(.customerService), await self.livechat.resumeActive() else {
+                throw .retry(popped: popped, body: nil)
+            }
             // An agent that refuses photos gets none: the draft comes back with the reason.
             guard popped.attachments.isEmpty || self.livechatConfig.attachmentsEnabled else {
                 throw .retry(popped: popped, body: L10n.livechatAttachmentsDropped.string)

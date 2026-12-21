@@ -37,7 +37,7 @@ package final class ChatService: Sendable {
     ///     as ``DivergeAPI/Environment``.
     ///   - sdkVersion: SemVer of the SDK release, sent as ``sdkVersionHeader`` on every
     ///     authenticated call alongside ``sdkPlatform``.
-    ///   - clientProfiles: Every feature this build requests, sent as ``clientProfileHeader``.
+    ///   - clientProfiles: Every feature this chat requests, sent as ``clientProfileHeader``.
     ///     The backend grants the subset the caller is eligible for.
     package init(
         tokenProvider: @escaping @Sendable () async throws -> String,

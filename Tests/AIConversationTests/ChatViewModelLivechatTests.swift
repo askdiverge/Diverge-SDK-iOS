@@ -291,6 +291,22 @@ struct ChatViewModelLivechatTests {
         #expect(viewModel.livechatStatus == .inactive)
     }
 
+    @Test("without customer service, a 409 on the assistant send offers a retry and never reads the session")
+    func assistantConflictWithoutCustomerService() async throws {
+        let provider = StubChatProviding(sendFailure: .livechatActive(popped: .init(text: "hi", attachments: [])))
+        let (viewModel, service, _) = self.makeSUT(provider: provider, features: [.productRecommendations])
+        service.livechatState = LivechatState(status: .active)
+
+        viewModel.currentMessage = "hi"
+        try await viewModel.send()
+
+        #expect(provider.lastLivechatSent == nil)
+        #expect(viewModel.currentMessage == "hi")
+        #expect(viewModel.notice?.message == L10n.noticeSendFailed.string)
+        #expect(service.livechatSyncCallCount == 0)
+        #expect(viewModel.livechatStatus == .inactive)
+    }
+
     @Test("a 409 on the agent send says the agent chat ended and refreshes, so the next send goes to the assistant")
     func agentConflictRefreshes() async throws {
         let provider = StubChatProviding(livechatSendFailure: .livechatInactive(popped: .init(text: "hi", attachments: [])))
