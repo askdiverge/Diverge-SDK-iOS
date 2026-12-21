@@ -8,7 +8,8 @@
   `.productRecommendations` and `.customerService`. It defaults to every feature, so an app that
   passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your app while
   the same chatbot offers it on your website. The chat requests only those features from the
-  backend, and without `.customerService` it shows no forms, handover, livechat or photo requests.
+  backend, and without `.customerService` it shows no forms, handover card, livechat control or
+  photo requests.
 
 ### Changed
 

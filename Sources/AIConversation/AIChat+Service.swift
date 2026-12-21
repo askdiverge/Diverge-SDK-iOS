@@ -9,9 +9,8 @@ import AIConversationEngine
 extension AIChat {
 
     /// The client profiles a chat requests from the backend, sent on every authenticated call in
-    /// `X-Diverge-Client-Profile`: one for each of the host's configured features. ``Attachments``
-    /// leaves the profiles as they are; with ``Attachments/disabled`` the chat drops photo requests
-    /// itself.
+    /// `X-Diverge-Client-Profile`: one for each of the host's configured features. The profiles
+    /// follow `features` alone; with ``Attachments/disabled`` the chat drops photo requests itself.
     nonisolated static func clientProfiles(for features: Set<Feature>) -> [ClientProfile] {
         features.map(\.clientProfile)
     }

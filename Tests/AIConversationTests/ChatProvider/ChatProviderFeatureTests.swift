@@ -81,11 +81,16 @@ struct ChatProviderFeatureTests {
         #expect(snapshot?.incoming.flatMap(\.model).contains { $0.feature != nil } == false)
     }
 
-    @Test("without customer service, a streamed form part is left out")
-    func streamedFormWithoutCustomerService() async throws {
+    @Test("without customer service, streamed form, handover and photo request parts are left out")
+    func streamedCustomerServiceWithoutCustomerService() async throws {
         let form = ShowContactForm(partId: "p_form", fields: [])
         let sut = self.makeSUT(
-            sending: [.part(Self.textPart("hello")), .part(.showContactForm(form))],
+            sending: [
+                .part(Self.textPart("hello")),
+                .part(.showContactForm(form)),
+                .part(.requestHumanAgent(RequestHumanAgent(partId: "p_human"))),
+                .part(try Self.uploadMarkerPart())
+            ],
             shownFeatures: [.productRecommendation]
         )
         var snapshots = sut.stream.makeAsyncIterator()
@@ -94,6 +99,26 @@ struct ChatProviderFeatureTests {
 
         let snapshot = await snapshots.next()
         #expect(snapshot?.incoming.last?.model == [.text(AttributedString("hello"))])
+    }
+
+    @Test("without customer service, a livechat message keeps its text and leaves out the handover card")
+    func livechatMessageWithoutCustomerService() async throws {
+        let sut = self.makeSUT(history: [], shownFeatures: [.productRecommendation])
+        var snapshots = sut.stream.makeAsyncIterator()
+
+        await sut.appendLivechat([
+            LivechatMessage(
+                messageId: "a_1",
+                role: .assistant,
+                agent: nil,
+                parts: [Self.textPart("hello"), .requestHumanAgent(RequestHumanAgent(partId: "p_human"))],
+                createdAt: "2026-01-01T00:00:00Z",
+                sequenceNumber: 1
+            )
+        ])
+
+        let snapshot = await snapshots.next()
+        #expect(snapshot?.incoming.map(\.model) == [[.text(AttributedString("hello"))]])
     }
 
     // MARK: - SUT

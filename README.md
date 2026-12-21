@@ -130,12 +130,12 @@ attachments: .disabled
 supports, including those a later version adds. Pass a smaller set to keep a feature out of your app
 while the same chatbot offers it elsewhere, such as on your website. A feature reaches the visitor
 when it is in this set and switched on for the chatbot in the Diverge dashboard. The chat sends the
-set to the backend with every request, and leaves out what arrives for a feature outside it.
+set with every call to the chat API, and leaves out what arrives for a feature outside it.
 
 | | |
 |--|--|
 | `.productRecommendations` | Product cards in the assistant's replies. |
-| `.customerService` | Contact, support-ticket and custom forms, the handover to a human agent with its livechat, and the assistant's photo requests. The composer's attach control still follows `attachments`. |
+| `.customerService` | Contact, support-ticket and custom forms, the handover card and the livechat control, and the assistant's photo requests. Messages from an earlier livechat session stay in the conversation's history, and the composer's attach control follows `attachments`. |
 
 ```swift
 features: [.productRecommendations]  // no forms, livechat or photo requests
