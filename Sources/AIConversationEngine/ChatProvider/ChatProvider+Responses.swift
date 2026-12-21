@@ -18,7 +18,8 @@ extension ChatProvider {
         }
     }
 
-    /// Maps a wire part for an incoming turn, when it belongs to a feature this chat shows.
+    /// Maps a wire part for an incoming turn, keeping the responses of the features this chat shows
+    /// and every response that belongs to no feature.
     func incoming(_ part: Part, role: Message.Role = .assistant, agent: LivechatAgent? = nil) -> ChatResponse? {
         self.response(to: part, role: role, agent: agent).flatMap {
             $0.isShown(in: self.shownFeatures) ? $0 : nil
