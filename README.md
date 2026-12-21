@@ -126,6 +126,21 @@ videos; add it to your App Store privacy label, or pass `.disabled`.
 attachments: .disabled
 ```
 
+**`features`** — the parts of the chat your app shows. Defaults to every `AIChat.Feature` the SDK
+supports, including those a later version adds. Pass a smaller set to keep a feature out of your app
+while the same chatbot offers it elsewhere, such as on your website. A feature reaches the visitor
+when it is in this set and switched on for the chatbot in the Diverge dashboard. The chat sends the
+set to the backend with every request, and leaves out what arrives for a feature outside it.
+
+| | |
+|--|--|
+| `.productRecommendations` | Product cards in the assistant's replies. |
+| `.customerService` | Contact, support-ticket and custom forms, the handover to a human agent with its livechat, and the assistant's photo requests. The composer's attach control still follows `attachments`. |
+
+```swift
+features: [.productRecommendations]  // no forms, livechat or photo requests
+```
+
 **`conversationFlow`** — how arriving turns are laid out.
 
 | | |
