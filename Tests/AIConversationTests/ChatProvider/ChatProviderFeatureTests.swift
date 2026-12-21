@@ -46,7 +46,7 @@ struct ChatProviderFeatureTests {
         #expect(snapshot?.incoming.map(\.model) == [[.text(AttributedString("hello"))]])
     }
 
-    @Test("with every feature, history keeps product cards and customer service")
+    @Test("with every feature, history keeps product cards and the handover card")
     func historyWithEveryFeature() async throws {
         let products = try Self.productsPart()
         let sut = self.makeSUT(

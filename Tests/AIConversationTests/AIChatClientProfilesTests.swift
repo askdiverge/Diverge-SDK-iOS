@@ -77,6 +77,13 @@ struct AIChatClientProfilesTests {
         #expect(request.header(ChatService.clientProfileHeader) == "")
     }
 
+    @Test("each feature shows the responses of its own client profile")
+    func featuresShowTheirOwnProfile() {
+        #expect(AIChat.Feature.productRecommendations.shownProfile == .productRecommendation)
+        #expect(AIChat.Feature.contactForms.shownProfile == .contactForms)
+        #expect(AIChat.Feature.livechat.shownProfile == .livechat)
+    }
+
     // MARK: - SUT
 
     private func makeSUT(

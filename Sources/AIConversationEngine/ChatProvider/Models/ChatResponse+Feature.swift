@@ -7,7 +7,7 @@ import Foundation
 
 extension ChatResponse {
 
-    /// The feature a response belongs to, as the client profile that requests it: product cards
+    /// The feature a response belongs to, as its client profile: product cards
     /// to product recommendation, forms and photo requests to contact forms, the handover card to
     /// livechat. `nil` for a response every chat shows.
     var feature: ClientProfile? {

@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// A chat feature a chat requests from the backend: one for each feature the host configures, out
-/// of those this SDK build has UI for. The chat sends every profile it requests on each
+/// A chat feature a chat requests from the backend: one for each feature the host configures, with
+/// contact forms and livechat together requested as customer service. The chat sends every profile it requests on each
 /// authenticated call, as a comma-separated list in ``ChatService/clientProfileHeader``.
 ///
 /// The backend grants a subset of the list and registers the assistant's tools for the granted

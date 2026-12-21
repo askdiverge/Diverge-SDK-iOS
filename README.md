@@ -135,8 +135,8 @@ set with every call to the chat API, and leaves out what arrives for a feature o
 | | |
 |--|--|
 | `.productRecommendations` | Product cards in the assistant's replies. |
-| `.contactForms` | Contact, support-ticket and custom forms, and the assistant's photo requests. The composer's attach control follows `attachments`. |
-| `.livechat` | The handover card and the livechat control. Messages from an earlier livechat session stay in the conversation's history. |
+| `.contactForms` | The assistant's contact, support-ticket and custom forms, and its photo requests. The composer's attach control follows `attachments`. |
+| `.livechat` | The handover card, the livechat control and the waiting-room form shown while the visitor queues. Messages from an earlier livechat session stay in the conversation's history. |
 
 ```swift
 features: [.productRecommendations, .contactForms]  // forms without livechat

@@ -8,8 +8,9 @@
   `.productRecommendations`, `.contactForms` and `.livechat`. It defaults to every feature, so an
   app that passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your
   app while the same chatbot offers it on your website, for example forms without livechat. The
-  chat requests only those features from the backend. Without `.contactForms` it shows no forms or
-  photo requests; without `.livechat`, no handover card or livechat control.
+  chat requests only those features from the backend. Without `.contactForms` it shows none of the
+  assistant's forms or photo requests; without `.livechat`, no handover card, livechat control or
+  waiting-room form.
 
 ### Changed
 

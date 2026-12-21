@@ -14,10 +14,10 @@ public extension AIChat {
     enum Feature: Sendable, Hashable, CaseIterable {
         /// Conversational search with product cards in the assistant's replies.
         case productRecommendations
-        /// Contact, support-ticket and custom forms, and the assistant's requests for a photo.
+        /// The assistant's contact, support-ticket and custom forms, and its requests for a photo.
         case contactForms
-        /// The handover to a human agent and the livechat session that follows, with the header's
-        /// livechat control.
+        /// The handover to a human agent and the livechat session that follows, with its
+        /// waiting-room form and the header's livechat control.
         case livechat
     }
 }
