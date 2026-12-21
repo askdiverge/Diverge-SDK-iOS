@@ -24,7 +24,7 @@ on in the backend separately from any SDK release; an app on 1.1.0 or later is u
 |-----|-----|----------------|-------|
 | 1.0.x | v1 | `product-recommendation` | Text, tables and product cards |
 | 1.1.0, 1.1.1 | v1 | `product-recommendation` | 1.0 plus forms, the handover to a person and livechat, photo requests, images and files |
-| 1.1.2 and later | v1 | `product-recommendation, customer-service`, or the profiles of the app's `features` | The same as 1.1.0, limited to the app's `features` |
+| 1.1.2 and later | v1 | `product-recommendation, customer-service`, or the profiles of the app's `features`: `contact-forms` or `livechat` in place of `customer-service` when only one is on | The same as 1.1.0, limited to the app's `features` |
 
 The Android SDK sends `customer-service` from 1.1.0.
 

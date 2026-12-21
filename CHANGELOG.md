@@ -5,11 +5,11 @@
 ### Added
 
 - `features` on `AIChat.Configuration` takes the `AIChat.Feature`s your app shows:
-  `.productRecommendations` and `.customerService`. It defaults to every feature, so an app that
-  passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your app while
-  the same chatbot offers it on your website. The chat requests only those features from the
-  backend, and without `.customerService` it shows no forms, handover card, livechat control or
-  photo requests.
+  `.productRecommendations`, `.contactForms` and `.livechat`. It defaults to every feature, so an
+  app that passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your
+  app while the same chatbot offers it on your website, for example forms without livechat. The
+  chat requests only those features from the backend. Without `.contactForms` it shows no forms or
+  photo requests; without `.livechat`, no handover card or livechat control.
 
 ### Changed
 
