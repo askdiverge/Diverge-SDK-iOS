@@ -13,7 +13,7 @@ import AIConversationEngine
 @Suite("AIChat — client profiles")
 struct AIChatClientProfilesTests {
 
-    @Test("a chat's requests declare product recommendation and customer service")
+    @Test("by default a chat requests product recommendation and customer service")
     func chatRequestsDeclareCustomerService() async throws {
         let (sut, recorder) = self.makeSUT(attachments: .photoLibrary)
 
@@ -39,20 +39,61 @@ struct AIChatClientProfilesTests {
         )
     }
 
+    @Test("a chat with only product recommendations requests only product recommendation")
+    func chatWithProductRecommendationsOnly() async throws {
+        let (sut, recorder) = self.makeSUT(features: [.productRecommendations])
+
+        _ = try await sut.fetchHistory(cursor: nil)
+
+        let request = try #require(recorder.requests.first)
+        #expect(request.header(ChatService.clientProfileHeader) == "product-recommendation")
+    }
+
+    @Test("a chat with only customer service requests only customer service")
+    func chatWithCustomerServiceOnly() async throws {
+        let (sut, recorder) = self.makeSUT(features: [.customerService])
+
+        _ = try await sut.fetchHistory(cursor: nil)
+
+        let request = try #require(recorder.requests.first)
+        #expect(request.header(ChatService.clientProfileHeader) == "customer-service")
+    }
+
+    @Test("a chat with no features still sends the header, empty")
+    func chatWithNoFeaturesSendsAnEmptyHeader() async throws {
+        let (sut, recorder) = self.makeSUT(features: [])
+
+        _ = try await sut.fetchHistory(cursor: nil)
+
+        let request = try #require(recorder.requests.first)
+        #expect(request.header(ChatService.clientProfileHeader) == "")
+    }
+
     // MARK: - SUT
 
     private func makeSUT(
-        attachments: AIChat.Attachments
+        attachments: AIChat.Attachments = .photoLibrary,
+        features: Set<AIChat.Feature>? = nil
     ) -> (ChatService, RecordingURLProtocol.Recorder) {
         let (session, recorder) = RecordingURLProtocol.makeSession(
             stub: .init(body: Data(#"{"messages":[],"next_cursor":null}"#.utf8))
         )
-        let configuration = AIChat.Configuration(
-            tokenProvider: { "token-1" },
-            resetConversation: { "token-2" },
-            deleteData: {},
-            attachments: attachments
-        )
+        let configuration = if let features {
+            AIChat.Configuration(
+                tokenProvider: { "token-1" },
+                resetConversation: { "token-2" },
+                deleteData: {},
+                attachments: attachments,
+                features: features
+            )
+        } else {
+            AIChat.Configuration(
+                tokenProvider: { "token-1" },
+                resetConversation: { "token-2" },
+                deleteData: {},
+                attachments: attachments
+            )
+        }
 
         return (AIChat.makeService(for: configuration, session: session), recorder)
     }

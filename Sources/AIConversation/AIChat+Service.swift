@@ -8,16 +8,16 @@ import AIConversationEngine
 
 extension AIChat {
 
-    /// Every feature this build requests from the backend, sent on every authenticated call in
-    /// `X-Diverge-Client-Profile`. With ``Attachments/disabled`` the build still requests customer
-    /// service and drops photo requests itself.
-    nonisolated static let requestedClientProfiles: [ClientProfile] = [
-        .productRecommendation,
-        .customerService
-    ]
+    /// The client profiles a chat requests from the backend, sent on every authenticated call in
+    /// `X-Diverge-Client-Profile`: one for each of the host's configured features. With
+    /// ``Attachments/disabled`` the chat still requests customer service and drops photo requests
+    /// itself.
+    nonisolated static func clientProfiles(for features: Set<Feature>) -> [ClientProfile] {
+        features.map(\.clientProfile)
+    }
 
     /// The service a chat reaches the backend through: the host's hooks, the configured
-    /// environment, this SDK's version and ``requestedClientProfiles``.
+    /// environment, this SDK's version and the client profiles of its configured features.
     nonisolated static func makeService(
         for configuration: Configuration,
         session: URLSession = ChatService.makeSession()
@@ -29,7 +29,7 @@ extension AIChat {
             baseURL: configuration.environment.baseURL,
             session: session,
             sdkVersion: VersionInfo.current,
-            clientProfiles: Self.requestedClientProfiles
+            clientProfiles: Self.clientProfiles(for: configuration.features)
         )
     }
 }
