@@ -31,8 +31,8 @@ package actor ChatProvider: ChatProviding {
     /// Whether `request_image_upload` markers render. Off when the host disabled attachments.
     let acceptsImageUploadPrompts: Bool
 
-    /// The features whose responses render: product cards need product recommendation; forms,
-    /// the handover card and photo requests need customer service.
+    /// The features whose responses render: product cards need product recommendation, forms and
+    /// photo requests contact forms, the handover card livechat.
     let shownFeatures: Set<ClientProfile>
 
     /// Right pane — committed user turns. Outer = turns, inner = adjacent bubbles

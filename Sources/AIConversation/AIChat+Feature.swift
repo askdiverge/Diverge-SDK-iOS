@@ -14,19 +14,22 @@ public extension AIChat {
     enum Feature: Sendable, Hashable, CaseIterable {
         /// Conversational search with product cards in the assistant's replies.
         case productRecommendations
-        /// Contact, support-ticket and custom forms, the handover to a human agent with the
-        /// livechat session that follows, and the assistant's requests for a photo.
-        case customerService
+        /// Contact, support-ticket and custom forms, and the assistant's requests for a photo.
+        case contactForms
+        /// The handover to a human agent and the livechat session that follows, with the header's
+        /// livechat control.
+        case livechat
     }
 }
 
 extension AIChat.Feature {
 
-    /// The client profile that requests this feature on the wire.
-    var clientProfile: ClientProfile {
+    /// The client profile this feature's responses belong to.
+    var shownProfile: ClientProfile {
         switch self {
         case .productRecommendations: .productRecommendation
-        case .customerService: .customerService
+        case .contactForms: .contactForms
+        case .livechat: .livechat
         }
     }
 }

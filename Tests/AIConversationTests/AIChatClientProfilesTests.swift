@@ -49,14 +49,22 @@ struct AIChatClientProfilesTests {
         #expect(request.header(ChatService.clientProfileHeader) == "product-recommendation")
     }
 
-    @Test("a chat with only customer service requests only customer service")
-    func chatWithCustomerServiceOnly() async throws {
-        let (sut, recorder) = self.makeSUT(features: [.customerService])
+    @Test(
+        "contact forms and livechat go as customer service together, and alone as their own value",
+        arguments: [
+            ([AIChat.Feature.contactForms, .livechat], "customer-service"),
+            ([.contactForms], "contact-forms"),
+            ([.livechat], "livechat"),
+            ([.productRecommendations, .contactForms], "product-recommendation, contact-forms")
+        ]
+    )
+    func customerServiceProfiles(features: [AIChat.Feature], header: String) async throws {
+        let (sut, recorder) = self.makeSUT(features: Set(features))
 
         _ = try await sut.fetchHistory(cursor: nil)
 
         let request = try #require(recorder.requests.first)
-        #expect(request.header(ChatService.clientProfileHeader) == "customer-service")
+        #expect(request.header(ChatService.clientProfileHeader) == header)
     }
 
     @Test("a chat with no features still sends the header, empty")

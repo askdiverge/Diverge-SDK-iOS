@@ -12,8 +12,8 @@ import Testing
 @Suite("ChatProvider — host features")
 struct ChatProviderFeatureTests {
 
-    @Test("without customer service, history leaves out forms, handover and photo requests")
-    func historyWithoutCustomerService() async throws {
+    @Test("without contact forms or livechat, history leaves out forms, handover and photo requests")
+    func historyWithoutContactFormsOrLivechat() async throws {
         let form = ShowContactForm(partId: "p_form", fields: [])
         let sut = self.makeSUT(
             history: [
@@ -36,7 +36,7 @@ struct ChatProviderFeatureTests {
     func historyWithoutProductRecommendation() async throws {
         let sut = self.makeSUT(
             history: [Self.textPart("hello"), try Self.productsPart()],
-            shownFeatures: [.customerService]
+            shownFeatures: [.contactForms, .livechat]
         )
 
         try await sut.loadOlder()
@@ -64,6 +64,37 @@ struct ChatProviderFeatureTests {
         ]])
     }
 
+    @Test("with contact forms and no livechat, history keeps forms and photo requests and leaves out the handover card")
+    func historyWithContactFormsOnly() async throws {
+        let form = ShowContactForm(partId: "p_form", fields: [])
+        let upload = try Self.uploadMarkerPart()
+        let sut = self.makeSUT(
+            history: [.showContactForm(form), .requestHumanAgent(RequestHumanAgent(partId: "p_human")), upload],
+            shownFeatures: [.contactForms]
+        )
+
+        try await sut.loadOlder()
+
+        var snapshots = sut.stream.makeAsyncIterator()
+        let snapshot = await snapshots.next()
+        #expect(snapshot?.incoming.map(\.model).first?.map(\.feature) == [.contactForms, .contactForms])
+    }
+
+    @Test("with livechat and no contact forms, history keeps the handover card and leaves out forms")
+    func historyWithLivechatOnly() async throws {
+        let form = ShowContactForm(partId: "p_form", fields: [])
+        let sut = self.makeSUT(
+            history: [.showContactForm(form), .requestHumanAgent(RequestHumanAgent(partId: "p_human"))],
+            shownFeatures: [.livechat]
+        )
+
+        try await sut.loadOlder()
+
+        var snapshots = sut.stream.makeAsyncIterator()
+        let snapshot = await snapshots.next()
+        #expect(snapshot?.incoming.map(\.model) == [[.requestHumanAgent(RequestHumanAgent(partId: "p_human"))]])
+    }
+
     @Test("without product recommendation, product cards still streaming stay off screen")
     func streamedProductsWithoutProductRecommendation() async throws {
         let sut = self.makeSUT(
@@ -71,7 +102,7 @@ struct ChatProviderFeatureTests {
                 .delta(partId: "pr_1", .products(.start)),
                 .delta(partId: "pr_1", .products(.appendProduct(try Self.card())))
             ],
-            shownFeatures: [.customerService]
+            shownFeatures: [.contactForms, .livechat]
         )
         var snapshots = sut.stream.makeAsyncIterator()
 
@@ -81,8 +112,8 @@ struct ChatProviderFeatureTests {
         #expect(snapshot?.incoming.flatMap(\.model).contains { $0.feature != nil } == false)
     }
 
-    @Test("without customer service, streamed form, handover and photo request parts are left out")
-    func streamedCustomerServiceWithoutCustomerService() async throws {
+    @Test("without contact forms or livechat, streamed form, handover and photo request parts are left out")
+    func streamedWithoutContactFormsOrLivechat() async throws {
         let form = ShowContactForm(partId: "p_form", fields: [])
         let sut = self.makeSUT(
             sending: [
@@ -101,8 +132,8 @@ struct ChatProviderFeatureTests {
         #expect(snapshot?.incoming.last?.model == [.text(AttributedString("hello"))])
     }
 
-    @Test("without customer service, a livechat message keeps its text and leaves out the handover card")
-    func livechatMessageWithoutCustomerService() async throws {
+    @Test("without livechat, a livechat message keeps its text and leaves out the handover card")
+    func livechatMessageWithoutLivechat() async throws {
         let sut = self.makeSUT(history: [], shownFeatures: [.productRecommendation])
         var snapshots = sut.stream.makeAsyncIterator()
 

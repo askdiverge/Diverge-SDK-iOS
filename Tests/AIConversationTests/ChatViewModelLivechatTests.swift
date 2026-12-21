@@ -93,9 +93,9 @@ struct ChatViewModelLivechatTests {
         #expect(viewModel.livechatControl == .offline)
     }
 
-    @Test("without customer service, livechat is never read and the header control stays hidden")
-    func livechatWithoutCustomerService() async throws {
-        let (viewModel, service, _) = self.makeSUT(features: [.productRecommendations])
+    @Test("without livechat, even with contact forms, livechat is never read and the header control stays hidden")
+    func livechatWithoutLivechatFeature() async throws {
+        let (viewModel, service, _) = self.makeSUT(features: [.productRecommendations, .contactForms])
 
         viewModel.startLivechat(with: try Self.config())
 
@@ -291,10 +291,10 @@ struct ChatViewModelLivechatTests {
         #expect(viewModel.livechatStatus == .inactive)
     }
 
-    @Test("without customer service, a 409 on the assistant send offers a retry and never reads the session")
-    func assistantConflictWithoutCustomerService() async throws {
+    @Test("without livechat, a 409 on the assistant send offers a retry and never reads the session")
+    func assistantConflictWithoutLivechatFeature() async throws {
         let provider = StubChatProviding(sendFailure: .livechatActive(popped: .init(text: "hi", attachments: [])))
-        let (viewModel, service, _) = self.makeSUT(provider: provider, features: [.productRecommendations])
+        let (viewModel, service, _) = self.makeSUT(provider: provider, features: [.productRecommendations, .contactForms])
         service.livechatState = LivechatState(status: .active)
 
         viewModel.currentMessage = "hi"

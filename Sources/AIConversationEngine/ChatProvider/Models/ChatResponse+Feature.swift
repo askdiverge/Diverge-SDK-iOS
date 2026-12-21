@@ -8,14 +8,16 @@ import Foundation
 extension ChatResponse {
 
     /// The feature a response belongs to, as the client profile that requests it: product cards
-    /// to product recommendation; forms, the handover card and photo requests to customer service.
-    /// `nil` for a response every chat shows.
+    /// to product recommendation, forms and photo requests to contact forms, the handover card to
+    /// livechat. `nil` for a response every chat shows.
     var feature: ClientProfile? {
         switch self {
         case .products:
             .productRecommendation
-        case .form, .requestImageUpload, .requestHumanAgent:
-            .customerService
+        case .form, .requestImageUpload:
+            .contactForms
+        case .requestHumanAgent:
+            .livechat
         case .text, .table, .agentText, .image, .file, .livechatNote, .systemNote, .placeholder:
             nil
         }
