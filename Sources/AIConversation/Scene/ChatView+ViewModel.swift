@@ -55,6 +55,8 @@ extension ChatView {
         @ObservationIgnored let conversationFlow: AIChat.ConversationFlow
         /// Host-configured attachment sources; gates the composer attach control and upload prompts.
         @ObservationIgnored let attachments: AIChat.Attachments
+        /// Host-configured features; the chat shows only the responses that belong to them.
+        @ObservationIgnored let features: Set<AIChat.Feature>
         @ObservationIgnored let encodeAttachment: AttachmentEncoder
         @ObservationIgnored private let service: ChatService
         @ObservationIgnored let pageContext: @Sendable () async -> String?
@@ -180,6 +182,7 @@ extension ChatView {
             contextProvider: (@Sendable () async -> String?)?,
             conversationFlow: AIChat.ConversationFlow,
             attachments: AIChat.Attachments,
+            features: Set<AIChat.Feature>,
             onClose: (@MainActor () -> Void)?,
             onLivechatSessionChange: (@MainActor (AIChat.LivechatSessionInfo) -> Void)?,
             conversationRatingMode: AIChat.Rating,
@@ -195,6 +198,7 @@ extension ChatView {
             self.pageContext = { await contextProvider?() }
             self.conversationFlow = conversationFlow
             self.attachments = attachments
+            self.features = features
             self.encodeAttachment = dependencies.encodeAttachment
             self.onClose = onClose
             self.onLivechatSessionChange = onLivechatSessionChange
@@ -293,7 +297,8 @@ extension ChatView {
                     service: self.service,
                     pageContext: self.pageContext,
                     welcomeMessage: config.display.welcomeMessage,
-                    acceptsImageUploadPrompts: self.attachments == .photoLibrary
+                    acceptsImageUploadPrompts: self.attachments == .photoLibrary,
+                    shownFeatures: Set(self.features.map(\.clientProfile))
                 )
 
                 self.provider = provider

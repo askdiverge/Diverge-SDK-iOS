@@ -149,6 +149,7 @@ public extension AIChat {
                 contextProvider: self.configuration.contextProvider,
                 conversationFlow: self.configuration.conversationFlow,
                 attachments: self.configuration.attachments,
+                features: self.configuration.features,
                 onClose: self.configuration.onClose,
                 onLivechatSessionChange: self.configuration.onLivechatSessionChange,
                 conversationRatingMode: self.configuration.rating,

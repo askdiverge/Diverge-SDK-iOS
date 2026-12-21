@@ -47,7 +47,9 @@ extension ChatProvider {
 
         defer { reveal.cancel() }
 
-        var buffer = DeltaBuffer { Self.response(for: $0) }
+        var buffer = DeltaBuffer { [shownFeatures = self.shownFeatures] in
+            Self.response(for: $0).flatMap { $0.isShown(in: shownFeatures) ? $0 : nil }
+        }
 
         do {
             for try await event in self.service.sendMessage(text, attachments: attachments, page: page) {
