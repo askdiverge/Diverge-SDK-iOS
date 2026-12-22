@@ -93,6 +93,18 @@ struct ChatViewModelLivechatTests {
         #expect(viewModel.livechatControl == .offline)
     }
 
+    @Test("without livechat, even with contact forms, livechat is never read and the header control stays hidden")
+    func livechatWithoutLivechatFeature() async throws {
+        let (viewModel, service, _) = self.makeSUT(features: [.productRecommendations, .contactForms])
+
+        viewModel.startLivechat(with: try Self.config())
+
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(viewModel.livechatControl == .hidden)
+        #expect(service.livechatSyncCallCount == 0)
+    }
+
     @Test("during a session the control ends it, even with livechat switched off")
     func controlDuringSession() async throws {
         let (viewModel, service, _) = self.makeSUT()
@@ -279,6 +291,22 @@ struct ChatViewModelLivechatTests {
         #expect(viewModel.livechatStatus == .inactive)
     }
 
+    @Test("without livechat, a 409 on the assistant send offers a retry and never reads the session")
+    func assistantConflictWithoutLivechatFeature() async throws {
+        let provider = StubChatProviding(sendFailure: .livechatActive(popped: .init(text: "hi", attachments: [])))
+        let (viewModel, service, _) = self.makeSUT(provider: provider, features: [.productRecommendations, .contactForms])
+        service.livechatState = LivechatState(status: .active)
+
+        viewModel.currentMessage = "hi"
+        try await viewModel.send()
+
+        #expect(provider.lastLivechatSent == nil)
+        #expect(viewModel.currentMessage == "hi")
+        #expect(viewModel.notice?.message == L10n.noticeSendFailed.string)
+        #expect(service.livechatSyncCallCount == 0)
+        #expect(viewModel.livechatStatus == .inactive)
+    }
+
     @Test("a 409 on the agent send says the agent chat ended and refreshes, so the next send goes to the assistant")
     func agentConflictRefreshes() async throws {
         let provider = StubChatProviding(livechatSendFailure: .livechatInactive(popped: .init(text: "hi", attachments: [])))
@@ -318,12 +346,17 @@ extension ChatViewModelLivechatTests {
 
     func makeSUT(
         _ stub: MockChatService.Stub = .init(),
-        provider: StubChatProviding = StubChatProviding()
+        provider: StubChatProviding = StubChatProviding(),
+        features: Set<AIChat.Feature> = Set(AIChat.Feature.allCases)
     ) -> (viewModel: ChatView.ViewModel, service: MockChatService, provider: StubChatProviding) {
         let service = MockChatService(stub)
         // Ends the poll loop at its first wait, so only the reads a test triggers run.
         let livechat = LivechatSession(service: service) { _ in throw CancellationError() }
-        return (ChatView.ViewModel.forTesting(provider: provider, livechat: livechat), service, provider)
+        return (
+            ChatView.ViewModel.forTesting(provider: provider, features: features, livechat: livechat),
+            service,
+            provider
+        )
     }
 
     /// Starts livechat on a session in `status`, as the bootstrap read finds it.

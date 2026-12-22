@@ -73,6 +73,7 @@ private extension ChatViewModelOpeningTests {
             contextProvider: nil,
             conversationFlow: .topDown,
             attachments: .disabled,
+            features: Set(AIChat.Feature.allCases),
             onClose: nil,
             onLivechatSessionChange: nil,
             conversationRatingMode: .enabled,

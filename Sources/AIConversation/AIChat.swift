@@ -149,6 +149,7 @@ public extension AIChat {
                 contextProvider: self.configuration.contextProvider,
                 conversationFlow: self.configuration.conversationFlow,
                 attachments: self.configuration.attachments,
+                features: self.configuration.features,
                 onClose: self.configuration.onClose,
                 onLivechatSessionChange: self.configuration.onLivechatSessionChange,
                 conversationRatingMode: self.configuration.rating,
@@ -248,6 +249,8 @@ public extension AIChat {
         let attachments: Attachments
         /// Whether to prompt for a conversation rating on close. Defaults to ``Rating/enabled``.
         let rating: Rating
+        /// The features the chat requests and shows. Defaults to every ``Feature``.
+        let features: Set<Feature>
 
 #if os(macOS)
         /// - Parameters:
@@ -271,6 +274,10 @@ public extension AIChat {
         ///     pass ``Attachments/disabled`` when the chatbot's flow does not handle images.
         ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close.
         ///     Defaults to ``Rating/enabled``.
+        ///   - features: The features the chat requests from the backend and shows. Defaults to
+        ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
+        ///     feature is offered to the visitor when it is in this set and switched on for the
+        ///     chatbot in the Diverge dashboard.
         public init(
             tokenProvider: @escaping @Sendable () async throws -> String,
             resetConversation: @escaping @Sendable () async throws -> String,
@@ -281,7 +288,8 @@ public extension AIChat {
             onLivechatSessionChange: (@MainActor (LivechatSessionInfo) -> Void)? = nil,
             environment: DivergeAPI.Environment = .production,
             attachments: Attachments = .photoLibrary,
-            rating: Rating = .enabled
+            rating: Rating = .enabled,
+            features: Set<Feature> = Set(Feature.allCases)
         ) {
             self.tokenProvider = tokenProvider
             self.resetConversation = resetConversation
@@ -294,6 +302,7 @@ public extension AIChat {
             self.environment = environment
             self.attachments = attachments
             self.rating = rating
+            self.features = features
         }
 #else
         /// - Parameters:
@@ -318,6 +327,10 @@ public extension AIChat {
         ///     pass ``Attachments/disabled`` when the chatbot's flow does not handle images.
         ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close.
         ///     Defaults to ``Rating/enabled``.
+        ///   - features: The features the chat requests from the backend and shows. Defaults to
+        ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
+        ///     feature is offered to the visitor when it is in this set and switched on for the
+        ///     chatbot in the Diverge dashboard.
         public init(
             tokenProvider: @escaping @Sendable () async throws -> String,
             resetConversation: @escaping @Sendable () async throws -> String,
@@ -329,7 +342,8 @@ public extension AIChat {
             conversationFlow: ConversationFlow = .topDown,
             environment: DivergeAPI.Environment = .production,
             attachments: Attachments = .photoLibrary,
-            rating: Rating = .enabled
+            rating: Rating = .enabled,
+            features: Set<Feature> = Set(Feature.allCases)
         ) {
             self.tokenProvider = tokenProvider
             self.resetConversation = resetConversation
@@ -342,6 +356,7 @@ public extension AIChat {
             self.environment = environment
             self.attachments = attachments
             self.rating = rating
+            self.features = features
         }
 #endif
     }

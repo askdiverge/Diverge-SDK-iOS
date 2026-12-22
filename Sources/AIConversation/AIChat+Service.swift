@@ -8,16 +8,23 @@ import AIConversationEngine
 
 extension AIChat {
 
-    /// Every feature this build requests from the backend, sent on every authenticated call in
-    /// `X-Diverge-Client-Profile`. With ``Attachments/disabled`` the build still requests customer
-    /// service and drops photo requests itself.
-    nonisolated static let requestedClientProfiles: [ClientProfile] = [
-        .productRecommendation,
-        .customerService
-    ]
+    /// The client profiles a chat requests from the backend, sent on every authenticated call in
+    /// `X-Diverge-Client-Profile`: one for each of the host's configured features, with contact
+    /// forms and livechat together sent as customer service. The profiles follow `features` alone;
+    /// with ``Attachments/disabled`` the chat drops photo requests itself.
+    nonisolated static func clientProfiles(for features: Set<Feature>) -> [ClientProfile] {
+        let customerService: [ClientProfile] =
+            switch (features.contains(.contactForms), features.contains(.livechat)) {
+            case (true, true): [.customerService]
+            case (true, false): [.contactForms]
+            case (false, true): [.livechat]
+            case (false, false): []
+            }
+        return (features.contains(.productRecommendations) ? [.productRecommendation] : []) + customerService
+    }
 
     /// The service a chat reaches the backend through: the host's hooks, the configured
-    /// environment, this SDK's version and ``requestedClientProfiles``.
+    /// environment, this SDK's version and the client profiles of its configured features.
     nonisolated static func makeService(
         for configuration: Configuration,
         session: URLSession = ChatService.makeSession()
@@ -29,7 +36,7 @@ extension AIChat {
             baseURL: configuration.environment.baseURL,
             session: session,
             sdkVersion: VersionInfo.current,
-            clientProfiles: Self.requestedClientProfiles
+            clientProfiles: Self.clientProfiles(for: configuration.features)
         )
     }
 }

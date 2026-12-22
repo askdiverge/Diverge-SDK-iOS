@@ -109,6 +109,7 @@ extension ChatView.ViewModel {
     static func forTesting(
         provider: StubChatProviding,
         attachments: AIChat.Attachments = .photoLibrary,
+        features: Set<AIChat.Feature> = Set(AIChat.Feature.allCases),
         onClose: (@MainActor () -> Void)? = {},
         onLivechatSessionChange: (@MainActor (AIChat.LivechatSessionInfo) -> Void)? = nil,
         conversationRatingMode: AIChat.Rating = .enabled,
@@ -148,6 +149,7 @@ extension ChatView.ViewModel {
             contextProvider: contextProvider,
             conversationFlow: .topDown,
             attachments: attachments,
+            features: features,
             onClose: onClose,
             onLivechatSessionChange: onLivechatSessionChange,
             conversationRatingMode: conversationRatingMode,
