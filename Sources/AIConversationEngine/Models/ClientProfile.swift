@@ -28,8 +28,7 @@ package enum ClientProfile: String, CaseIterable, Sendable {
     case productRecommendation = "product-recommendation"
 
     /// Customer service in the chat: ``contactForms`` and ``livechat`` together. A chat that shows
-    /// both sends this value in their place; the backend keeps customer service from a build below
-    /// 1.1.0 that does not request it. The Android SDK sends the same value.
+    /// both sends this value in their place. The Android SDK sends the same value.
     case customerService = "customer-service"
 
     /// Contact, support-ticket and custom forms (`show_contact_form`, `show_support_ticket`,
