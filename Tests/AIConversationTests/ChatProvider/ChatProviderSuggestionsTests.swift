@@ -82,7 +82,8 @@ private extension ChatProviderSuggestionsTests {
         let provider: any ChatProviding = ChatProvider(
             service: MockChatService(stub),
             pageContext: { nil },
-            acceptsImageUploadPrompts: true
+            acceptsImageUploadPrompts: true,
+            shownFeatures: Set(ClientProfile.allCases)
         )
         return (provider, provider.stream)
     }

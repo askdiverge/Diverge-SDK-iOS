@@ -24,7 +24,7 @@ struct ChatProviderPhotoUploadTests {
             createdAt: "2026-01-01T00:00:00Z"
         )
         let mock = MockChatService(.init(historyPages: [MessagePage(messages: [history], nextCursor: nil)]))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         try await provider.loadOlder()
 
         var snapshots = provider.stream.makeAsyncIterator()
@@ -57,7 +57,8 @@ struct ChatProviderPhotoUploadTests {
         let provider: any ChatProviding = ChatProvider(
             service: mock,
             pageContext: { nil },
-            acceptsImageUploadPrompts: false
+            acceptsImageUploadPrompts: false,
+            shownFeatures: Set(ClientProfile.allCases)
         )
         try await provider.loadOlder()
 
@@ -77,7 +78,7 @@ struct ChatProviderPhotoUploadTests {
             createdAt: "2026-01-01T00:00:00Z"
         )
         let mock = MockChatService(.init(historyPages: [MessagePage(messages: [history], nextCursor: nil)]))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         try await provider.loadOlder()
 
         var snapshots = provider.stream.makeAsyncIterator()
@@ -95,7 +96,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("send with an attachment echoes it after the text and posts it")
     func sendEchoesAttachment() async throws {
         let mock = MockChatService(.init(sendEvents: []))
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let provider: any ChatProviding = sut
         var snapshots = provider.stream.makeAsyncIterator()
         let image = try Self.image()
@@ -111,7 +112,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("a send with neither text nor attachments posts nothing")
     func emptySendPostsNothing() async throws {
         let mock = MockChatService()
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
 
         try await sut.send("", attachments: [])
         try await sut.sendLivechat("", attachments: [])
@@ -122,7 +123,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("a failed attachment send pops its whole echo, keeps the earlier unanswered bubble, and hands the attachments back")
     func failedSendPopsEcho() async throws {
         let mock = MockChatService(.init(sendError: .transport(.http(.unhandled(status: 500, body: Data())))))
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let provider: any ChatProviding = sut
         await provider.appendLivechat([
             LivechatFixtures.message("u1", role: .user, text: "one", sequence: 1),
@@ -142,7 +143,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("a 409 on an attachment-only send hands the attachments back for the agent")
     func conflictHandsAttachmentsBack() async throws {
         let mock = MockChatService(.init(sendError: .conflict))
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let image = try Self.image()
 
         await #expect(throws: ChatProvider.SendFailure.livechatActive(popped: .init(text: "", attachments: [image]))) {
@@ -153,7 +154,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("a livechat attachment send posts the attachments and keeps the echo")
     func livechatSendPostsAttachments() async throws {
         let mock = MockChatService()
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let provider: any ChatProviding = sut
         var snapshots = provider.stream.makeAsyncIterator()
         let image = try Self.image()
@@ -167,7 +168,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("a failed livechat attachment send pops only its own bubbles")
     func failedLivechatSendPopsOwnBubbles() async throws {
         let mock = MockChatService(.init(sendEvents: [Self.textEvent("reply")], livechatSendError: .conflict))
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let provider: any ChatProviding = sut
         try await provider.send("hi")
         await provider.appendLivechat([LivechatFixtures.message("u1", role: .user, text: "one")])
@@ -184,7 +185,7 @@ struct ChatProviderPhotoUploadTests {
     @Test("a timed-out attachment send is posted again with its attachments under the same operation id")
     func timedOutAttachmentSendIsRetried() async throws {
         let mock = MockChatService(.init(livechatSendFailingCalls: [0: .transport(.connection(URLError(.timedOut)))]))
-        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let sut = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let image = try Self.image()
 
         try await sut.sendLivechat("hi", attachments: [image])

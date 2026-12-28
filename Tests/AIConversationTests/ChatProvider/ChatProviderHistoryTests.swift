@@ -25,7 +25,7 @@ struct ChatProviderHistoryTests {
             ],
             historyFailingCalls: [0: Self.serverError]
         ))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         var snapshots = provider.stream.makeAsyncIterator()
 
         await #expect(throws: ChatServiceError.self) { try await provider.loadOlder() }
@@ -52,7 +52,7 @@ struct ChatProviderHistoryTests {
             ],
             historyFailingCalls: [0: Self.serverError]
         ))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         var snapshots = provider.stream.makeAsyncIterator()
 
         await #expect(throws: ChatServiceError.self) { try await provider.loadOlder() }
@@ -83,7 +83,7 @@ struct ChatProviderHistoryTests {
             ],
             historyFailingCalls: [0: Self.serverError]
         ))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         let entered = AsyncGate()
         let release = AsyncGate()
         mock.sendHold = {
@@ -120,7 +120,7 @@ struct ChatProviderHistoryTests {
             ],
             historyGates: [0: gate]
         ))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         var snapshots = provider.stream.makeAsyncIterator()
 
         let load = Task { try await provider.loadOlder() }
@@ -143,7 +143,7 @@ struct ChatProviderHistoryTests {
             historyPages: [MessagePage(messages: [Self.message("d1", .assistant, "deleted")], nextCursor: nil)],
             historyGates: [0: gate]
         ))
-        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true)
+        let provider: any ChatProviding = ChatProvider(service: mock, pageContext: { nil }, acceptsImageUploadPrompts: true, shownFeatures: Set(ClientProfile.allCases))
         var snapshots = provider.stream.makeAsyncIterator()
 
         let load = Task { try await provider.loadOlder() }
