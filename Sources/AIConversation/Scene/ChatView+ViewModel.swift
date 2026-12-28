@@ -55,6 +55,8 @@ extension ChatView {
         @ObservationIgnored let conversationFlow: AIChat.ConversationFlow
         /// Host-configured attachment sources; gates the composer attach control and upload prompts.
         @ObservationIgnored let attachments: AIChat.Attachments
+        /// Host-configured features; the chat shows only the responses that belong to them.
+        @ObservationIgnored let features: Set<AIChat.Feature>
         @ObservationIgnored let encodeAttachment: AttachmentEncoder
         @ObservationIgnored private let service: ChatService
         @ObservationIgnored let pageContext: @Sendable () async -> String?
@@ -180,6 +182,7 @@ extension ChatView {
             contextProvider: (@Sendable () async -> String?)?,
             conversationFlow: AIChat.ConversationFlow,
             attachments: AIChat.Attachments,
+            features: Set<AIChat.Feature>,
             onClose: (@MainActor () -> Void)?,
             onLivechatSessionChange: (@MainActor (AIChat.LivechatSessionInfo) -> Void)?,
             conversationRatingMode: AIChat.Rating,
@@ -195,6 +198,7 @@ extension ChatView {
             self.pageContext = { await contextProvider?() }
             self.conversationFlow = conversationFlow
             self.attachments = attachments
+            self.features = features
             self.encodeAttachment = dependencies.encodeAttachment
             self.onClose = onClose
             self.onLivechatSessionChange = onLivechatSessionChange
@@ -293,7 +297,8 @@ extension ChatView {
                     service: self.service,
                     pageContext: self.pageContext,
                     welcomeMessage: config.display.welcomeMessage,
-                    acceptsImageUploadPrompts: self.attachments == .photoLibrary
+                    acceptsImageUploadPrompts: self.attachments == .photoLibrary,
+                    shownFeatures: Set(self.features.map(\.shownProfile))
                 )
 
                 self.provider = provider
@@ -389,6 +394,55 @@ extension ChatView {
                     self.dropConversationState()
                     // The conversation is gone, but what the visitor just wrote can still be sent.
                     self.restoreDraft(text: text, attachments: attachments)
+                    throw SessionEnded()
+                }
+            }
+        }
+
+        /// Whether a suggestion card can send its prompt now: nothing is sending or streaming, no
+        /// photo is being prepared, and no livechat handover or close is in flight. The cards are
+        /// enabled from it.
+        var canSendPrompt: Bool {
+            !self.isSending && !self.isStreaming && !self.isEncodingAttachment && !self.isLivechatBusy
+        }
+
+        /// Sends a suggestion card's prompt as the visitor's next message, to the agent while a
+        /// livechat session is active and otherwise to the assistant. The composer's draft and
+        /// photos stay as they are, so a failed send gives nothing back to it: recoverable failures
+        /// show a notice, and a 401 ends the session and escapes as ``SessionEnded``.
+        func send(prompt: String) async throws(SessionEnded) {
+            let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let provider = self.provider, !text.isEmpty, self.canSendPrompt, !self.isResetting else { return }
+            if self.notice?.edge == .bottom { self.dismissNotice() }
+            self.isSending = true
+            defer { self.isSending = false }
+
+            do {
+                try await self.deliver(text, attachments: [], via: provider)
+
+            } catch {
+                switch error {
+                case .busy(.streaming):
+                    self.present(Notice(edge: .bottom, message: L10n.noticeBusy.string, autoDismiss: .seconds(1)))
+
+                case .busy(.operation):
+                    // A reset, a delete or a first history page that replaces the conversation is
+                    // in flight, and its own UI covers the wait.
+                    break
+
+                case .retry(popped: _, body: let body):
+                    self.present(Notice(edge: .bottom, message: body ?? L10n.noticeSendFailed.string, autoDismiss: nil))
+
+                case .livechatInactive:
+                    self.present(Notice(edge: .bottom, message: L10n.noticeLivechatEnded.string, autoDismiss: nil))
+                    await self.livechat.refresh()
+
+                case .livechatActive:
+                    self.present(Notice(edge: .bottom, message: L10n.noticeSendFailed.string, autoDismiss: nil))
+
+                case .sessionExpired:
+                    await self.fenceLivechat()
+                    self.dropConversationState()
                     throw SessionEnded()
                 }
             }
@@ -691,8 +745,10 @@ extension ChatView {
 extension ChatView.ViewModel {
 
     /// Takes `/config`'s livechat block and, when livechat is configured, reads whether a session
-    /// is already open, so a reopened chat picks up where it left off.
+    /// is already open, so a reopened chat picks up where it left off. A chat without livechat
+    /// takes the block of a chatbot without livechat.
     func startLivechat(with config: LivechatConfig) {
+        let config = self.features.contains(.livechat) ? config : .serverDefaults
         self.livechatConfig = config
         guard config.configured else {
             // No session can open, so `inactive` is the state.

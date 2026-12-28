@@ -18,10 +18,18 @@ extension ChatProvider {
         }
     }
 
+    /// Maps a wire part for an incoming turn, keeping the responses of the features this chat shows
+    /// and every response that belongs to no feature.
+    func incoming(_ part: Part, role: Message.Role = .assistant, agent: LivechatAgent? = nil) -> ChatResponse? {
+        self.response(to: part, role: role, agent: agent).flatMap {
+            $0.isShown(in: self.shownFeatures) ? $0 : nil
+        }
+    }
+
     /// Maps a wire part for an incoming turn. System-role text becomes a centred note, and an
     /// agent's text carries `agent`, the identity its message names; every other non-user role
     /// keeps the usual assistant / agent cards.
-    func incoming(_ part: Part, role: Message.Role = .assistant, agent: LivechatAgent? = nil) -> ChatResponse? {
+    private func response(to part: Part, role: Message.Role, agent: LivechatAgent?) -> ChatResponse? {
         if role == .system {
             guard case .richText(let richText) = part else { return nil }
             return RichTextParser.attributedText(richText).map(ChatResponse.systemNote)
@@ -32,6 +40,8 @@ extension ChatProvider {
             return role == .agent ? .agentText(text, agent: agent) : .text(text)
         case .products(let products):
             return .products(products.products)
+        case .suggestions(let suggestions):
+            return .suggestions(suggestions.suggestions)
         case .table(let table):
             return .table(
                 TableMapper.content(
@@ -79,6 +89,14 @@ extension ChatProvider {
             }
 
             return cards.isEmpty ? nil : .products(cards)
+
+        case .suggestions:
+            let cards = deltas.compactMap { delta -> Suggestions.Card? in
+                guard case .suggestions(.appendSuggestion(let card)) = delta else { return nil }
+                return card
+            }
+
+            return cards.isEmpty ? nil : .suggestions(cards)
 
         case .table:
             return TableMapper.content(

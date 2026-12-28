@@ -2,8 +2,25 @@
 
 ## [Unreleased]
 
+### Added
+
+- Suggestion cards: when the assistant offers follow-up prompts as cards, the chat shows them in a
+  two-column grid of image, title and description, as on Android. Tapping a card sends its prompt
+  as the visitor's next message, to the live agent during livechat, and leaves the composer's
+  draft as it is. The cards wait while a reply is sending or streaming. Until now these replies
+  showed nothing on iOS.
+- `features` on `AIChat.Configuration` takes the `AIChat.Feature`s your app shows:
+  `.productRecommendations`, `.contactForms` and `.livechat`. It defaults to every feature, so an
+  app that passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your
+  app while the same chatbot offers it on your website, for example forms without livechat. The
+  chat requests only those features from the backend. Without `.contactForms` it shows none of the
+  assistant's forms or photo requests; without `.livechat`, no handover card, livechat control or
+  waiting-room form.
+
 ### Changed
 
+- The SDK now sends the `customer-service` client profile, as the Android SDK has since 1.1.0, so
+  the Diverge backend knows this build shows forms, the handover to a person and photo requests.
 - The README and the hook documentation say how each hook should use visitor auth: `tokenProvider`
   returns the visitor's current token, exchanging it with `/auth/reset` only once it has expired,
   minting a new visitor with `/auth` when there is none or `/auth/reset` answers 401, and storing
