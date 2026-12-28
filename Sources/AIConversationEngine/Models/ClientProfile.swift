@@ -5,9 +5,9 @@
 
 import Foundation
 
-/// A chat feature this SDK build requests from the backend. The build sends every profile it
-/// requests on each authenticated call, as a comma-separated list in
-/// ``ChatService/clientProfileHeader``.
+/// A chat feature a chat requests from the backend: one for each feature the host configures, with
+/// contact forms and livechat together requested as customer service. The chat sends every profile it requests on each
+/// authenticated call, as a comma-separated list in ``ChatService/clientProfileHeader``.
 ///
 /// The backend grants a subset of the list and registers the assistant's tools for the granted
 /// profiles only, so one conversation can combine several features while the assistant reaches
@@ -27,13 +27,18 @@ package enum ClientProfile: String, CaseIterable, Sendable {
     /// recommendation tools for it.
     case productRecommendation = "product-recommendation"
 
-    /// Customer service in the chat: contact, support-ticket and custom forms
-    /// (`show_contact_form`, `show_support_ticket`, `show_form`), handover to a human agent and
-    /// the livechat session that follows (`request_human_agent`), and photo requests
-    /// (`request_image_upload`). Requesting it tells the backend this build shows customer
-    /// service; the backend keeps customer service from a build below 1.1.0 that does not request
-    /// it. The Android SDK sends the same value.
+    /// Customer service in the chat: ``contactForms`` and ``livechat`` together. A chat that shows
+    /// both sends this value in their place. The Android SDK sends the same value.
     case customerService = "customer-service"
+
+    /// Contact, support-ticket and custom forms (`show_contact_form`, `show_support_ticket`,
+    /// `show_form`) and the assistant's photo requests (`request_image_upload`). A chat sends it
+    /// when it shows forms with livechat off.
+    case contactForms = "contact-forms"
+
+    /// The handover to a human agent (`request_human_agent`) and the livechat session that
+    /// follows. A chat sends it when it shows livechat with contact forms off.
+    case livechat = "livechat"
 }
 
 extension ClientProfile {

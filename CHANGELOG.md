@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- `features` on `AIChat.Configuration` takes the `AIChat.Feature`s your app shows:
+  `.productRecommendations`, `.contactForms` and `.livechat`. It defaults to every feature, so an
+  app that passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your
+  app while the same chatbot offers it on your website, for example forms without livechat. The
+  chat requests only those features from the backend. Without `.contactForms` it shows none of the
+  assistant's forms or photo requests; without `.livechat`, no handover card, livechat control or
+  waiting-room form.
+
 ### Changed
 
 - The SDK now sends the `customer-service` client profile, as the Android SDK has since 1.1.0, so

@@ -31,6 +31,10 @@ package actor ChatProvider: ChatProviding {
     /// Whether `request_image_upload` markers render. Off when the host disabled attachments.
     let acceptsImageUploadPrompts: Bool
 
+    /// The features whose responses render: product cards need product recommendation, forms and
+    /// photo requests contact forms, the handover card livechat.
+    let shownFeatures: Set<ClientProfile>
+
     /// Right pane — committed user turns. Outer = turns, inner = adjacent bubbles
     /// (text, and the attachments of a send from this device).
     var user: [Identified<[UserContent]>] = []
@@ -90,12 +94,14 @@ package actor ChatProvider: ChatProviding {
         service: any ChatServicing,
         pageContext: @escaping @Sendable () async -> String?,
         welcomeMessage: String? = nil,
-        acceptsImageUploadPrompts: Bool
+        acceptsImageUploadPrompts: Bool,
+        shownFeatures: Set<ClientProfile>
     ) {
         self.service = service
         self.pageContext = pageContext
         self.welcomeMessage = welcomeMessage
         self.acceptsImageUploadPrompts = acceptsImageUploadPrompts
+        self.shownFeatures = shownFeatures
         (self.stream, self.continuation) = ChatStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
