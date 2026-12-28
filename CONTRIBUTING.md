@@ -60,6 +60,7 @@ Open `Package.swift` or `Samples/iOS/Sample.xcodeproj` in Xcode for simulator ru
 
 ## Branching and PRs
 
+- Open issues from their form; [`Docs/ops/issues.md`](Docs/ops/issues.md) covers types, areas and triage.
 - Open PRs against `main`.
 - Keep changes focused; include tests when behavior changes.
 - Fill in the PR template when present.
