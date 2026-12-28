@@ -32,6 +32,8 @@ extension ChatProvider {
             return role == .agent ? .agentText(text, agent: agent) : .text(text)
         case .products(let products):
             return .products(products.products)
+        case .suggestions(let suggestions):
+            return .suggestions(suggestions.suggestions)
         case .table(let table):
             return .table(
                 TableMapper.content(
@@ -79,6 +81,14 @@ extension ChatProvider {
             }
 
             return cards.isEmpty ? nil : .products(cards)
+
+        case .suggestions:
+            let cards = deltas.compactMap { delta -> Suggestions.Card? in
+                guard case .suggestions(.appendSuggestion(let card)) = delta else { return nil }
+                return card
+            }
+
+            return cards.isEmpty ? nil : .suggestions(cards)
 
         case .table:
             return TableMapper.content(

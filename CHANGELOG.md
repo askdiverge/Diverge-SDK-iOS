@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Suggestion cards: when the assistant offers follow-up prompts as cards, the chat shows them in a
+  two-column grid of image, title and description, as on Android. Tapping a card sends its prompt
+  as the visitor's next message, to the live agent during livechat, and leaves the composer's
+  draft as it is. The cards wait while a reply is sending or streaming. Until now these replies
+  showed nothing on iOS.
+
 ## [1.1.1] - 2026-11-27
 
 ### Added

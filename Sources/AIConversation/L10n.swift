@@ -24,6 +24,8 @@ enum L10n {
     static let imageUploadAddPhoto = string("imageUpload.addPhoto")
     static let imageUploadHint = string("imageUpload.hint")
 
+    static let suggestionSendHint = string("suggestion.sendHint")
+
     static let sessionEndedTitle = string("session.ended.title")
     static let sessionEndedMessage = string("session.ended.message")
     static let sessionEndedDismiss = string("session.ended.dismiss")
