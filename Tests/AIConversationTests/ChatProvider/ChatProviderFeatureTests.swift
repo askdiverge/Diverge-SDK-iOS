@@ -95,6 +95,27 @@ struct ChatProviderFeatureTests {
         #expect(snapshot?.incoming.map(\.model) == [[.requestHumanAgent(RequestHumanAgent(partId: "p_human"))]])
     }
 
+    @Test("without any feature, history keeps suggestion cards")
+    func historySuggestionsWithoutFeatures() async throws {
+        let card = Suggestions.Card(
+            id: "outfit_1",
+            title: "Outfit 1",
+            description: nil,
+            imageUrl: URL(string: "https://cdn.example.com/outfits/outfit-1.jpg")!,
+            promptText: "Show me outfit 1"
+        )
+        let sut = self.makeSUT(
+            history: [.suggestions(Suggestions(partId: "s", suggestions: [card]))],
+            shownFeatures: []
+        )
+
+        try await sut.loadOlder()
+
+        var snapshots = sut.stream.makeAsyncIterator()
+        let snapshot = await snapshots.next()
+        #expect(snapshot?.incoming.map(\.model) == [[.suggestions([card])]])
+    }
+
     @Test("without product recommendation, product cards still streaming stay off screen")
     func streamedProductsWithoutProductRecommendation() async throws {
         let sut = self.makeSUT(

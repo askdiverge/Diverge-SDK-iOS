@@ -18,7 +18,7 @@ extension ChatResponse {
             .contactForms
         case .requestHumanAgent:
             .livechat
-        case .text, .table, .agentText, .image, .file, .livechatNote, .systemNote, .placeholder:
+        case .text, .table, .suggestions, .agentText, .image, .file, .livechatNote, .systemNote, .placeholder:
             nil
         }
     }

@@ -1,0 +1,51 @@
+name: Feature request
+description: A new capability for host apps, or an improvement to an existing one.
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Diverge triages and prioritizes new requests.
+        This repository is public: do not paste access tokens, API keys, conversation content or your users' personal data.
+  - type: textarea
+    id: need
+    attributes:
+      label: The need
+      description: The problem it solves for your app or its users, and what you do today instead.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested solution
+      description: How it could work, such as a new `AIChat.Configuration` option, if you have an idea.
+  - type: input
+    id: requested-by
+    attributes:
+      label: Requested by
+      description: The app or team that needs it.
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: Urgency
+      options:
+        - Blocks a planned release
+        - Important, no deadline
+        - Nice to have
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where the work is; choose every area it touches.
+      multiple: true
+      options:
+        - ui
+        - engine
+        - networking
+        - sample
+        - docs
+        - infrastructure
+    validations:
+      required: true

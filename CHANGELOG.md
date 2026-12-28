@@ -4,6 +4,11 @@
 
 ### Added
 
+- Suggestion cards: when the assistant offers follow-up prompts as cards, the chat shows them in a
+  two-column grid of image, title and description, as on Android. Tapping a card sends its prompt
+  as the visitor's next message, to the live agent during livechat, and leaves the composer's
+  draft as it is. The cards wait while a reply is sending or streaming. Until now these replies
+  showed nothing on iOS.
 - `features` on `AIChat.Configuration` takes the `AIChat.Feature`s your app shows:
   `.productRecommendations`, `.contactForms` and `.livechat`. It defaults to every feature, so an
   app that passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your

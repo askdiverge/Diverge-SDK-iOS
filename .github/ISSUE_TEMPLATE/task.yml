@@ -1,0 +1,26 @@
+name: Task
+description: Planned work that is neither a bug nor a new feature, such as maintenance or a toolchain update.
+type: Task
+body:
+  - type: textarea
+    id: work
+    attributes:
+      label: The work
+      description: What needs doing and how we know it is done.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where the work is; choose every area it touches.
+      multiple: true
+      options:
+        - ui
+        - engine
+        - networking
+        - sample
+        - docs
+        - infrastructure
+    validations:
+      required: true
