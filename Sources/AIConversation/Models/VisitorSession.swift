@@ -34,4 +34,17 @@ final class VisitorSession {
         self.visitor.sessionMetadata.clear()
         self.visitor = Visitor()
     }
+
+    /// `hook`, called only while the present visitor is the chat's. The host's hooks act for
+    /// whoever is signed in, so work the old visitor left running, such as a reset waiting for a
+    /// livechat session to close, would otherwise reset the new visitor's conversation.
+    func whileCurrent<Value: Sendable>(
+        _ hook: @escaping @Sendable () async throws -> Value
+    ) -> @Sendable () async throws -> Value {
+        let id = self.visitor.id
+        return {
+            guard await self.visitor.id == id else { throw CancellationError() }
+            return try await hook()
+        }
+    }
 }

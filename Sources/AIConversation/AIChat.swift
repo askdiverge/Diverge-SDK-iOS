@@ -85,7 +85,7 @@ public final class AIChat {
         self.configuration = configuration
         self.visitorSession = visitorSession
         // The  hooks wire straight to the service / token store.
-        self.visitorService = Self.makeService(for: configuration)
+        self.visitorService = Self.makeService(for: configuration, visitorSession: visitorSession)
         self.serviceVisitorID = visitorSession.visitor.id
     }
 
@@ -127,7 +127,7 @@ extension AIChat {
     var service: ChatService {
         let visitorID = self.visitorSession.visitor.id
         if self.serviceVisitorID != visitorID {
-            self.visitorService = Self.makeService(for: self.configuration)
+            self.visitorService = Self.makeService(for: self.configuration, visitorSession: self.visitorSession)
             self.serviceVisitorID = visitorID
         }
         return self.visitorService

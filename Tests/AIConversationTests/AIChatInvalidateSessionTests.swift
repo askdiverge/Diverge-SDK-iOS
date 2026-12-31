@@ -71,6 +71,36 @@ struct AIChatInvalidateSessionTests {
         #expect(direct.service === directService)
     }
 
+    @Test("work left running for the visitor who left no longer reaches the host's hooks")
+    func stopsHooks() async throws {
+        let calls = Recorder<String>()
+        let session = VisitorSession()
+        let hook = session.whileCurrent { calls.record("called") }
+        try await hook()
+
+        session.invalidate()
+
+        await #expect(throws: CancellationError.self) { try await hook() }
+        try await session.whileCurrent { calls.record("called for the next visitor") }()
+        #expect(calls.values == ["called", "called for the next visitor"])
+    }
+
+    @Test("a reset the visitor who left had started does not reset the next one")
+    func stopsReset() async {
+        let resets = Recorder<Int>()
+        let chat = AIChat(.init(
+            tokenProvider: { "token" },
+            resetConversation: { resets.record(1); return "token" },
+            deleteData: {}
+        ))
+        let service = chat.service
+
+        chat.invalidateSession()
+
+        await #expect(throws: (any Error).self) { try await service.resetConversation() }
+        #expect(resets.count == 0)
+    }
+
     private static let configuration = AIChat.Configuration(
         tokenProvider: { "token" },
         resetConversation: { "token" },
