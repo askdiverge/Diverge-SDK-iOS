@@ -95,6 +95,11 @@ struct ChatViewModelSendTests {
 
         #expect(viewModel.notice?.message == L10n.noticeResetFailed.string)
         #expect(viewModel.notice?.kind == .problem)
+
+        provider.resetError = nil
+        await viewModel.reset()
+
+        #expect(viewModel.notice == nil, "a new reset takes the last one's notice down")
     }
 
     @Test("the reset and delete copy exists in every locale")

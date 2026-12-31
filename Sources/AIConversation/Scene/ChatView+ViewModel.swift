@@ -560,6 +560,8 @@ extension ChatView {
             guard !self.isLivechatBusy, !self.isSending, !self.isResetting, !self.isLoadingHistory else { return }
             self.isResetting = true
             defer { self.isResetting = false }
+            // So a second failure is shown and read out as a new one.
+            if self.notice?.edge == .top { self.dismissNotice() }
             guard await self.closeLivechatBeforeReset() else { return }
             await self.fenceLivechat()
             self.conversationEpoch += 1
