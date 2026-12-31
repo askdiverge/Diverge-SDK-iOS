@@ -144,14 +144,14 @@ set and switched on there.
 
 The chat asks the chat API for product recommendations, contact forms and livechat with every call,
 and leaves out what arrives for one outside the set. The other features are the SDK's own: without
-one, the chat shows nothing of it and makes none of its calls.
+one, the chat doesn't offer it and makes none of its calls.
 
 | | |
 |--|--|
 | `.productRecommendations` | Product cards in the assistant's replies. |
 | `.contactForms` | The assistant's contact, support-ticket and custom forms, and, with `.photos`, its photo requests. |
 | `.livechat` | The handover card, the livechat control and the waiting-room form shown while the visitor queues. Messages from an earlier livechat session stay in the conversation's history. |
-| `.photos` | The composer's attach control and the photo fields in forms. |
+| `.photos` | The composer's attach control and the photo fields in forms. Without it a photo field says photos are unavailable, and a form that requires one can't be submitted. |
 | `.conversationRating` | The rating prompt on close. It needs `onClose`; a livechat session's own rating belongs to `.livechat`. |
 | `.banners` | The shop's banners above the conversation. |
 | `.dataDownload` | The privacy sheet's row that downloads the visitor's data. |
