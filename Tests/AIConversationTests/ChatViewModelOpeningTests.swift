@@ -59,8 +59,23 @@ struct ChatViewModelOpeningTests {
         await viewModel.start()
 
         #expect(viewModel.phase == .ready)
-        #expect(viewModel.appearance?.fontFamily == "Helvetica Neue")
+        #expect(viewModel.appearance.fontFamily == "Helvetica Neue")
         #expect(!script.requests.contains { $0.url == Self.fontURL })
+    }
+
+    @Test("the error screen draws in the host's font family when the chat can't open")
+    func hostFontOnErrorScreen() async {
+        let (service, _) = ChatServiceFixtures.makeSUT(responses: [.init(status: 500)])
+        let viewModel = Self.makeViewModel(
+            service: service,
+            fontFamily: "Helvetica Neue",
+            dependencies: .live(service: service)
+        )
+
+        await viewModel.start()
+
+        #expect(viewModel.phase == .failed)
+        #expect(viewModel.appearance.fontFamily == "Helvetica Neue")
     }
 
     @Test("without a host font the chat asks for the chatbot's, and draws in the system font when it fails")
@@ -70,8 +85,7 @@ struct ChatViewModelOpeningTests {
         await viewModel.start()
 
         #expect(viewModel.phase == .ready)
-        #expect(viewModel.appearance != nil)
-        #expect(viewModel.appearance?.fontFamily == nil)
+        #expect(viewModel.appearance.fontFamily == nil)
         #expect(script.requests.contains { $0.url == Self.fontURL })
     }
 }

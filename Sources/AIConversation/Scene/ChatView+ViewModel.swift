@@ -20,7 +20,8 @@ extension ChatView {
         }
 
         private(set) var phase: Phase = .loading
-        private(set) var appearance: ChatAppearance?
+        /// The default theme in the host's font until the config lands, the error screen included.
+        private(set) var appearance: ChatAppearance
 
         private(set) var name = ""
         private(set) var subtitle: Subtitle?
@@ -205,6 +206,7 @@ extension ChatView {
             self.attachments = attachments
             self.features = features
             self.hostFontFamily = fontFamily
+            self.appearance = ChatAppearance(theme: .default, fontFamily: fontFamily)
             self.encodeAttachment = dependencies.encodeAttachment
             self.onClose = onClose
             self.onLivechatSessionChange = onLivechatSessionChange
