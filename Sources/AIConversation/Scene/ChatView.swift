@@ -124,9 +124,13 @@ private extension ChatView {
 
     var readyView: some View {
         self.chatWindow
-            .onChange(of: self.viewModel.notice) { _, notice in
+            // The first page of history can fail before this view is there to see its notice.
+            .onChange(of: self.viewModel.notice, initial: true) { _, notice in
                 guard let notice else { return }
-                AccessibilityNotification.Announcement(notice.message).post()
+                // A closing sheet moves VoiceOver's focus, which would cut a normal one off.
+                var message = AttributedString(notice.message)
+                message.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(message).post()
             }
             .modifier(
                 PrivacyDataSheetModifier(
