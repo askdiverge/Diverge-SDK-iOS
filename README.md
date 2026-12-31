@@ -79,7 +79,7 @@ The same value picks the banners your shop shows above the conversation, when it
 chat opens or comes back on screen, and a banner limited to some pages in the Diverge dashboard shows
 when its URL pattern is part of it. Return the full web address if your banners link to a path, such
 as `/sale`: the backend completes the link with it. Any other text goes only with the visitor's
-messages, and the chat then shows the banners set for every page.
+messages and a request for a live agent, and the chat then shows the banners set for every page.
 
 **`onOpenLink`** — links inside a reply or a banner, and agent file attachments. Left `nil`, the SDK falls back to
 the system action: the URL opens in the browser and the user leaves your app. Set it to keep them
