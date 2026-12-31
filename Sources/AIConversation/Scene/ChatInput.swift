@@ -12,7 +12,8 @@ import SwiftUI
 ///
 /// It owns the draft binding, layout, and styling. Send is enabled by non-blank text **or**
 /// a non-empty attachment list. The attach control is present only when the host enabled
-/// ``AIChat/Attachments/photoLibrary`` and is disabled while a photo encodes or a reply streams.
+/// ``AIChat/Attachments/photoLibrary`` and follows
+/// ``ChatView/ViewModel/canAttachConsideringLivechat``.
 /// The photo picker itself lives on ``ChatView`` so the in-conversation upload prompt can
 /// open the same picker.
 struct ChatInput: View {
@@ -24,6 +25,7 @@ struct ChatInput: View {
 
     let placeholder: String
     let leadingIcon: Image
+    let leadingLabel: String
     /// Whether the host offers photo attachments at all (`AIChat.Attachments.photoLibrary`).
     let showsAttachButton: Bool
     /// The shared enable rule for adding a photo — see `ChatView.ViewModel.canAttach`.
@@ -104,10 +106,11 @@ struct ChatInput: View {
                 .minimumTouchTarget()
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(self.leadingLabel)
     }
 
-    /// Opens the shared photo picker on ``ChatView``. Disabled by the shared `canAttach` rule
-    /// (encoding or streaming); the encoding spinner replaces the glyph while a pick is prepared.
+    /// Opens the shared photo picker on ``ChatView``. Disabled by the shared `canAttach` rule; the
+    /// encoding spinner replaces the glyph while a pick is prepared.
     private var attachButton: some View {
         Button(action: self.onAttach) {
             if self.isEncodingAttachment {
@@ -140,5 +143,6 @@ struct ChatInput: View {
         .buttonStyle(.plain)
         .opacity(self.canSend ? 1 : 0.5)
         .disabled(!self.canSend)
+        .accessibilityLabel(L10n.inputSend.string)
     }
 }

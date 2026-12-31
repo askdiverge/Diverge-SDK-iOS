@@ -362,7 +362,7 @@ struct ChatViewModelFormTests {
         await viewModel.reset()
 
         #expect(self.draft(in: viewModel)?.phase == .submitted(confirmation: "Got it!"))
-        #expect(viewModel.notice == nil)
+        #expect(viewModel.notice?.message == L10n.noticeResetFailed.string)
     }
 
     // MARK: - Thin custom forms

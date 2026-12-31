@@ -20,6 +20,7 @@ extension ChatView.ViewModel {
         var rateConversation: ConversationRatingController.Submitter
         var patchSessionMetadata: SessionMetadataQueue.Patcher
         var exportData: DataExportController.Fetcher
+        var fetchBanners: BannersController.Fetcher
         var livechat: LivechatSession
 
         /// Encodes on the device and goes over the wire through `service`.
@@ -36,6 +37,7 @@ extension ChatView.ViewModel {
                 rateConversation: { try await service.rateConversation($0) },
                 patchSessionMetadata: { try await service.patchSessionMetadata($0) },
                 exportData: { try await service.exportData() },
+                fetchBanners: { try await service.fetchBanners(page: $0) },
                 livechat: LivechatSession(service: service)
             )
         }

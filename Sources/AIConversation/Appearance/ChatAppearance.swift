@@ -15,7 +15,8 @@ struct ChatAppearance {
     let theme: Theme
     let spacing = Spacing()
 
-    /// The registered custom font family; nil falls the chat back to the system font.
+    /// The host's font family or the chatbot's registered one; nil falls the chat back to the
+    /// system font.
     let fontFamily: String?
 
     struct Theme {
@@ -150,6 +151,9 @@ extension ChatAppearance {
 
         /// leads the transient error/notice bar.
         static let notice = Image(systemName: "exclamationmark.circle")
+
+        /// What the visitor asked for is done.
+        static let confirmation = Image(systemName: "checkmark.circle")
 
         /// placeholder until design supplies a bespoke glyph.
         static let errorHero = Image(systemName: "exclamationmark.circle")

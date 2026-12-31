@@ -5,7 +5,7 @@
 The SDK does **not** access the camera, location, microphone, contacts, or advertising identifiers.
 Photos reach it only when the user picks one in SwiftUI's `PhotosPicker`, which runs out of process
 and hands over just the chosen image; the SDK never reads the photo library itself. Hosts turn this
-off with `attachments: .disabled`.
+off by leaving `.photos` out of `features`, or with `attachments: .disabled`.
 
 The privacy sheet lets the visitor download the data stored about them. While the system save dialog
 is open the export is a file in the app's temporary directory; saving moves it to the place they
@@ -18,7 +18,9 @@ The shipped Privacy Manifest [`Sources/AIConversation/PrivacyInfo.xcprivacy`](..
 - Empty tracking domains and accessed API types
 - Collected data types, each linked to the user, not used for tracking, for app functionality:
   - `OtherUserContent` — typed messages and the optional context string are sent to the assistant
-    backend to generate replies
+    backend to generate replies; the context string also goes with a request for a live agent and,
+    when it is a page's path or web address, in the URL of the banner request each time the chat
+    opens or comes back on screen
   - `Name`, `EmailAddress`, `PhoneNumber` — what the user enters in contact, support-ticket and
     custom forms
   - `CustomerSupport` — the support request a support ticket carries

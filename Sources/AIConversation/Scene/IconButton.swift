@@ -13,6 +13,8 @@ struct IconButton: View {
     @Environment(\.appearance) private var appearance
 
     let icon: Image
+    /// What the button does, for VoiceOver.
+    let label: String
     let action: () -> Void
 
     private var diameter: CGFloat {
@@ -32,5 +34,6 @@ struct IconButton: View {
                 }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(self.label)
     }
 }

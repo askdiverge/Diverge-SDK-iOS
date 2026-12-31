@@ -11,6 +11,7 @@ import AIConversationEngine
 /// No server is involved: `RecordingURLProtocol` intercepts at the `URLProtocol` layer and
 /// replays a scripted response, so these tests read the headers the chat's service sends.
 @Suite("AIChat — client profiles")
+@MainActor
 struct AIChatClientProfilesTests {
 
     @Test("by default a chat requests product recommendation and customer service")
@@ -67,6 +68,14 @@ struct AIChatClientProfilesTests {
         #expect(request.header(ChatService.clientProfileHeader) == header)
     }
 
+    @Test("a feature the backend has no profile for leaves the header as it is",
+          arguments: [AIChat.Feature.photos, .conversationRating, .banners, .dataDownload])
+    func ownFeaturesStayOutOfHeader(feature: AIChat.Feature) {
+        #expect(feature.shownProfile == nil)
+        #expect(AIChat.clientProfiles(for: [feature]).isEmpty)
+        #expect(AIChat.clientProfiles(for: [.livechat, feature]) == [.livechat])
+    }
+
     @Test("a chat with no features still sends the header, empty")
     func chatWithNoFeaturesSendsAnEmptyHeader() async throws {
         let (sut, recorder) = self.makeSUT(features: [])
@@ -110,6 +119,6 @@ struct AIChatClientProfilesTests {
             )
         }
 
-        return (AIChat.makeService(for: configuration, session: session), recorder)
+        return (AIChat.makeService(for: configuration, visitorSession: VisitorSession(), session: session), recorder)
     }
 }

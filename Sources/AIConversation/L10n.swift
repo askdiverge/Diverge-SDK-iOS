@@ -14,6 +14,7 @@ enum L10n {
     static let historyLoadEarlier = string("history.loadEarlier")
 
     static let inputPlaceholder = string("input.placeholder")
+    static let inputSend = string("input.send")
     static let inputAttachPhoto = string("input.attachPhoto")
 
     static let attachmentRemove = string("attachment.remove")
@@ -37,6 +38,8 @@ enum L10n {
     static let noticeBusy = string("notice.busy")
     static let noticeHistoryLoadFailed = string("notice.historyLoadFailed")
     static let noticeSendFailed = string("notice.sendFailed")
+    static let noticeResetFailed = string("notice.resetFailed")
+    static let noticeDataDeleted = string("notice.dataDeleted")
     static let noticeLivechatEnded = string("notice.livechatEnded")
 
     static let formContactTitle = string("form.contactTitle")
@@ -79,6 +82,7 @@ enum L10n {
     static let deleteMessage = string("delete.message")
     static let deleteConfirmation = string("delete.confirmation")
     static let deleteValidation = string("delete.validation")
+    static let deleteFailed = string("delete.failed")
     static let deleteCancel = string("delete.cancel")
     static let deleteConfirm = string("delete.confirm")
 
@@ -136,6 +140,10 @@ enum L10n {
     static let sessionFormSaved = string("sessionForm.saved")
     static let sessionFormFailed = string("sessionForm.failed")
 
+    static let bannerDismiss = string("banner.dismiss")
+    static let bannerLinkHint = string("banner.linkHint")
+    static let chatReset = string("chat.reset")
+    static let chatScrollToBottom = string("chat.scrollToBottom")
     static let chatClose = string("chat.close")
 
     static let ratingTitle = string("rating.title")

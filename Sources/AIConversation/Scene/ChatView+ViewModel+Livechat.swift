@@ -81,6 +81,8 @@ extension ChatView.ViewModel {
     /// Pauses livechat polling, waiting-form retries and the host's metadata while the chat is off
     /// screen; the rating prompt and the host's updates wait for it to be back.
     func setVisible(_ visible: Bool) async {
+        // The visitor may come back from another page, or after a banner's schedule has changed.
+        if visible, !self.isChatVisible { self.loadBanners() }
         self.isChatVisible = visible
         self.bindSessionMetadata()
         self.screenChanged()

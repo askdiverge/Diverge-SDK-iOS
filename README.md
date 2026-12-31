@@ -74,7 +74,14 @@ product being viewed, the category being browsed, the order being queried.
 contextProvider: { await currentScreen.assistantContext }  // "PDP · Rieker Men's shoes 13510-00 black"
 ```
 
-**`onOpenLink`** — links inside a reply, and agent file attachments. Left `nil`, the SDK falls back to
+The same value picks the banners your shop shows above the conversation, when it is the page's path
+(`/sale/shoes`) or web address and nothing else. It is then also sent, as part of a URL, each time the
+chat opens or comes back on screen, and a banner limited to some pages in the Diverge dashboard shows
+when its URL pattern is part of it. Return the full web address if your banners link to a path, such
+as `/sale`: the backend completes the link with it. Any other text goes only with the visitor's
+messages and a request for a live agent, and the chat then shows the banners set for every page.
+
+**`onOpenLink`** — links inside a reply or a banner, and agent file attachments. Left `nil`, the SDK falls back to
 the system action: the URL opens in the browser and the user leaves your app. Set it to keep them
 in-app and route the URL through your own deep-link handling. Attachment links carry a short-lived
 download token; opening them in-app (Quick Look, `SFSafariViewController`) keeps the token out of the
@@ -104,7 +111,8 @@ onClose: { dismissChat() }
 ```
 
 **`rating`** — whether close asks for a conversation rating first. Defaults to `.enabled`. Pass
-`.disabled` to call `onClose` immediately. Livechat CSAT is separate and still offered when the
+`.disabled`, or leave `.conversationRating` out of `features`, to call `onClose`
+immediately. Livechat CSAT is separate and still offered when the
 server marks feedback pending after a session ends on screen. After a livechat session that closed
 with its own rating, still to give or given, close calls `onClose` without asking again. Whether the
 visitor has rated is remembered in memory by the `AIChat` instance, or across instances minted from
@@ -121,26 +129,50 @@ Defaults to `.photoLibrary` (SwiftUI `PhotosPicker`, no photo-library permission
 `NSPhotoLibraryUsageDescription` needed in the host's Info.plist). Pass
 `.disabled` when the chatbot flow does not handle images — the attach control is hidden and upload
 prompts are dropped. Because attach is on by default, the SDK's privacy manifest declares Photos or
-videos; add it to your App Store privacy label, or pass `.disabled`.
+videos; add it to your App Store privacy label, or pass `.disabled`. Leaving `.photos` out of
+`features` does the same as `.disabled`.
 
 ```swift
 attachments: .disabled
 ```
 
-**`features`** — the parts of the chat your app shows. Defaults to every `AIChat.Feature` the SDK
-supports, including those a later version adds. Pass a smaller set to keep a feature out of your app
-while the same chatbot offers it elsewhere, such as on your website. A feature reaches the visitor
-when it is in this set and switched on for the chatbot in the Diverge dashboard. The chat sends the
-set with every call to the chat API, and leaves out what arrives for a feature outside it.
+**`features`** — the parts of the chat your app shows, and the one place to switch each on or off.
+Defaults to every `AIChat.Feature` the SDK supports, including those a later version adds. Pass a
+smaller set to keep a feature out of your app while the same chatbot offers it elsewhere, such as on
+your website. A feature that is set up in the Diverge dashboard reaches the visitor when it is in this
+set and switched on there.
+
+The chat asks the chat API for product recommendations, contact forms and livechat with every call,
+and leaves out what arrives for one outside the set. The other features are the SDK's own: without
+one, the chat doesn't offer it and makes none of its calls.
 
 | | |
 |--|--|
 | `.productRecommendations` | Product cards in the assistant's replies. |
-| `.contactForms` | The assistant's contact, support-ticket and custom forms, and its photo requests. The composer's attach control follows `attachments`. |
+| `.contactForms` | The assistant's contact, support-ticket and custom forms, and, with `.photos`, its photo requests. |
 | `.livechat` | The handover card, the livechat control and the waiting-room form shown while the visitor queues. Messages from an earlier livechat session stay in the conversation's history. |
+| `.photos` | The composer's attach control and the photo fields in forms. Without it a photo field says photos are unavailable, and a form that requires one can't be submitted. |
+| `.conversationRating` | The rating prompt on close. It needs `onClose`; a livechat session's own rating belongs to `.livechat`. |
+| `.banners` | The shop's banners above the conversation. |
+| `.dataDownload` | The privacy sheet's row that downloads the visitor's data. |
 
 ```swift
-features: [.productRecommendations, .contactForms]  // forms without livechat
+features: [.productRecommendations, .contactForms]  // forms without livechat, photos, rating, banners or download
+```
+
+To leave out one feature and keep the rest, take it out of the full set:
+
+```swift
+features: Set(AIChat.Feature.allCases).subtracting([.banners])
+```
+
+**`fontFamily`** — the font the chat draws in. Left `nil`, the chat uses the font set for the chatbot
+in the Diverge dashboard. Pass the family name of a font your app has registered to draw the chat in
+your app's own font instead; the dashboard's font is then not downloaded. Sizes and Dynamic Type stay
+as they are, and a name the system does not know draws in the system font.
+
+```swift
+fontFamily: "Avenir Next"
 ```
 
 **`conversationFlow`** — how arriving turns are laid out.
@@ -165,8 +197,8 @@ Your backend mints visitor tokens with your Diverge API key; the SDK asks for th
 claim says when it expires.
 
 - **`tokenProvider`** runs when a chat has no token: at its first request (each `AIChat` asks
-  once), after a successful `deleteData`, after a `resetConversation` that threw, and after a
-  conversation or configuration request is rejected with 401. Until the visitor's token expires,
+  once), after a successful `deleteData`, after a `resetConversation` that threw, after
+  `invalidateSession()`, and after a conversation or configuration request is rejected with 401. Until the visitor's token expires,
   return it, so the chat continues the visitor's conversation. Once it has expired, exchange it
   with [`POST /api/v1/chat/auth/reset`][auth-reset], which keeps the visitor and starts a new
   conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days past expiry,
@@ -196,6 +228,18 @@ token (more than 30 days past expiry) keeps its conversations, which no API call
 afterwards. Every `/auth/reset` starts a new conversation: called on every `tokenProvider` call, it
 starts one each time a chat asks for a token, usually each time it opens, and the visitor never sees
 their earlier messages.
+
+When the visitor logs in or out, call `invalidateSession()` once `tokenProvider` returns the new
+visitor's token. The chat drops its token and everything it remembers about the visitor who left,
+metadata still waiting to be sent included, and a chat on screen starts again for the new visitor. An
+app that uses the shared configuration can call it on any instance:
+
+```swift
+AIChat().invalidateSession()
+```
+
+Nothing is reset or closed on the backend, so a visitor who logs back in finds their conversation,
+and an open livechat session, as they left it.
 
 [auth]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth
 [auth-reset]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth/reset
@@ -229,8 +273,9 @@ Its claims are verified and stored as verified metadata, and actions use them on
 token is unexpired. A token has to be unexpired when it reaches the backend, and it is sent only
 while a chat is on screen, so sign one on login, again as you present the chat, and on a timer
 shorter than its lifetime while the chat is open. Of the tokens set while no chat is shown, the
-newest one is sent. A token the backend refuses is dropped. After `deleteData`, anything not yet
-sent is dropped too.
+newest one is sent. A token the backend refuses is dropped. After `deleteData` or
+`invalidateSession()`, anything not yet sent is dropped too, so set the new visitor's metadata after
+the call.
 
 ## Shared and per-instance configuration
 

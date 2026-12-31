@@ -10,19 +10,46 @@
   draft as it is. The cards wait while a reply is sending or streaming. Until now these replies
   showed nothing on iOS.
 - `features` on `AIChat.Configuration` takes the `AIChat.Feature`s your app shows:
-  `.productRecommendations`, `.contactForms` and `.livechat`. It defaults to every feature, so an
+  `.productRecommendations`, `.contactForms`, `.livechat`, `.photos`, `.conversationRating`,
+  `.banners` and `.dataDownload`. It defaults to every feature, so an
   app that passes nothing keeps today's behaviour. Pass a smaller set to keep a feature out of your
   app while the same chatbot offers it on your website, for example forms without livechat. The
-  chat requests only those features from the backend. Without `.contactForms` it shows none of the
+  chat requests only the first three from the backend when they are in the set, and makes none of the
+  calls of the other four when they are not. `attachments: .disabled` and `rating: .disabled` keep
+  working. Without `.contactForms` it shows none of the
   assistant's forms or photo requests; without `.livechat`, no handover card, livechat control or
   waiting-room form.
 - Download my data: the privacy sheet gains a row that downloads everything stored about the visitor
   (`GET /export`) and opens the system save dialog, so they keep it as a JSON file where they choose,
   as on Android. The sheet says whether it was saved, and a failed download can be tried again. The
   SDK keeps no copy, and your app has nothing to set up.
+- In-chat banners: the banners set for the chatbot in the Diverge dashboard show above the
+  conversation, as on Android. When `contextProvider` returns a page's path or web address, those set
+  for that page show too; any other text it returns is not sent for banners. They take at most a
+  quarter of the conversation's height and scroll beyond it. Their links open through `onOpenLink`,
+  and one the visitor hides stays hidden until the shop changes it, the visitor changes
+  (`invalidateSession()`) or the app starts again. Banners come from a new Diverge API; until
+  Diverge switches it on, no banner shows and the chat works as before.
+- `fontFamily` on `AIChat.Configuration` draws the chat in a font your app has registered, by its
+  family name, as the parameter of the same name does on Android. It defaults to `nil`, which keeps
+  the font set for the chatbot in the Diverge dashboard.
+- `invalidateSession()` on `AIChat` tells the chat that the visitor changed, such as after a login or
+  logout. The chat drops its token, the conversation on screen and metadata still waiting to be
+  sent, and starts again with the token `tokenProvider` returns next. On Android the
+  `sessionInvalidations()` callback and `sessionMetadata.clear()` do this. Until now a chat on screen
+  kept the visitor who had left until it was closed and a new `AIChat` was made.
 
 ### Changed
 
+- The composer takes one photo per message to the assistant, as on Android. The assistant reads the
+  first photo of a message and ignored the others, although the composer let the visitor add up to
+  eight. A live agent still gets up to eight; photos left over when the agent leaves go to the
+  assistant one message at a time.
+- The chat tells the visitor when their reset or delete didn't go through, and confirms a delete that
+  did, as on Android. A `resetConversation` that throws shows a notice above the conversation, and a
+  `deleteData` that throws shows a message on the delete sheet, which stays open for another try. If
+  your app shows its own message when a hook fails, the visitor now sees both. VoiceOver reads the
+  chat's notices aloud as they appear.
 - The SDK now sends the `customer-service` client profile, as the Android SDK has since 1.1.0, so
   the Diverge backend knows this build shows forms, the handover to a person and photo requests.
 - The README and the hook documentation say how each hook should use visitor auth: `tokenProvider`
@@ -34,6 +61,11 @@
   whose `sub` is the `visitor.id` of a `visitor.data.deleted` event once its signature checks out. A
   `tokenProvider` that resets on every call starts a new conversation each time the chat opens, and
   the visitor never sees their earlier messages.
+
+### Fixed
+
+- VoiceOver now reads the send, reset, privacy and scroll-to-bottom buttons by what they do, in the
+  chat's language, instead of the name of their icon.
 
 ## [1.1.1] - 2026-11-27
 

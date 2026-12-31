@@ -353,6 +353,6 @@ extension ChatViewModelLivechatTests {
         await viewModel.reset()
 
         #expect(service.livechatCloseCallCount == 1)
-        #expect(viewModel.notice?.message == L10n.noticeSendFailed.string)
+        #expect(viewModel.notice?.message == L10n.noticeResetFailed.string)
     }
 }

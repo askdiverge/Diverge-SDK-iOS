@@ -24,6 +24,9 @@ struct PrivacyDataSheetModifier: ViewModifier {
     /// Opens the privacy policy, surfaced by the privacy sheet's row.
     let onOpenPrivacy: () -> Void
 
+    /// Whether the privacy sheet has the download row.
+    let offersDataDownload: Bool
+
     /// Downloads the visitor's data, surfaced by the privacy sheet's row.
     let dataExport: DataExportController
 
@@ -39,6 +42,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
     /// Shared across both sheets — only one is ever presented, so a single measured height serves.
     @State private var contentHeight: CGFloat?
     @State private var isLoading = false
+    @State private var deletionFailed = false
     @State private var exportTask: Task<Void, Never>?
     @State private var afterDismiss: (() -> Void)?
 
@@ -53,6 +57,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(item: self.$destination, onDismiss: self.runAfterDismiss) { destination in
             self.sheet(for: destination)
+                .disabled(self.isLoading)
                 .modifier(LoadingOverlay(isLoading: self.isLoading || self.dataExport.isFetching))
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.height
@@ -61,6 +66,8 @@ struct PrivacyDataSheetModifier: ViewModifier {
                 }
                 .presentationDetents(self.detents)
                 .presentationDragIndicator(.visible)
+                // The sheet is where the visitor hears that their delete failed.
+                .interactiveDismissDisabled(self.isLoading)
         }
     }
 
@@ -74,7 +81,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
                     self.afterDismiss = self.onOpenPrivacy
                     self.destination = nil
                 },
-                onExport: self.exportData,
+                onExport: self.offersDataDownload ? { self.exportData() } : nil,
                 onDelete: {
                     // Swap the presented sheet, dismiss privacy, present delete.
                     self.destination = .delete
@@ -84,14 +91,18 @@ struct PrivacyDataSheetModifier: ViewModifier {
             .modifier(DataExportSaveDialog(dataExport: self.dataExport))
 
         case .delete:
-            DeleteDataView(canConfirm: self.canDeleteData, onConfirm: {
-                _ = Task {
+            DeleteDataView(canConfirm: self.canDeleteData, hasFailed: self.deletionFailed, onConfirm: {
+                Task {
                     self.isLoading = true
+                    self.deletionFailed = false
                     defer { self.isLoading = false }
-                    // On failure the throw skips the dismiss and the Task discards the error;
-                    // the host surfaces it. Success falls through and closes the sheet.
-                    try await self.onDeleteData()
-                    self.destination = nil
+                    do {
+                        try await self.onDeleteData()
+                        self.destination = nil
+                    } catch {
+                        // The sheet stays open, so the visitor can try again.
+                        self.deletionFailed = true
+                    }
                 }
             })
         }
@@ -118,6 +129,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
     }
 
     private func runAfterDismiss() {
+        self.deletionFailed = false
         self.exportTask?.cancel()
         self.exportTask = nil
         self.dataExport.clear()

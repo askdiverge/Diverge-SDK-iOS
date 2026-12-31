@@ -28,6 +28,8 @@ struct ChatView: View {
     @State private var showSessionEndedAlert = false
     /// The waiting-room card has more below its fold.
     @State private var waitingFormContinues = false
+    /// The room the banners and the conversation share.
+    @State private var conversationHeight: CGFloat = 0
     /// The composer's height, which the conversation leaves room for below a focused form field.
     @State private var composerHeight: CGFloat = 0
     @State private var privacyDestination: PrivacyDataDestination?
@@ -49,7 +51,7 @@ struct ChatView: View {
     }
 
     private var appearance: ChatAppearance {
-        self.viewModel.appearance ?? .default
+        self.viewModel.appearance
     }
 
     init(viewModel: ViewModel, navigationBarOwner: AIChat.NavigationBarOwner) {
@@ -124,6 +126,14 @@ private extension ChatView {
 
     var readyView: some View {
         self.chatWindow
+            // The first page of history can fail before this view is there to see its notice.
+            .onChange(of: self.viewModel.notice, initial: true) { _, notice in
+                guard let notice else { return }
+                // A closing sheet moves VoiceOver's focus, which would cut a normal one off.
+                var message = AttributedString(notice.message)
+                message.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(message).post()
+            }
             .modifier(
                 PrivacyDataSheetModifier(
                     destination: self.$privacyDestination,
@@ -132,6 +142,7 @@ private extension ChatView {
                             self.openURL(url)
                         }
                     },
+                    offersDataDownload: self.viewModel.offersDataDownload,
                     dataExport: self.viewModel.dataExport,
                     onSessionExpired: { Task { await self.viewModel.endExpiredSession() } },
                     canDeleteData: self.viewModel.canDeleteData,
@@ -260,14 +271,18 @@ private extension ChatView {
 
     var chatWindow: some View {
         self.navigationContainer {
-            Group {
-                if let snapshot = self.viewModel.snapshot {
-                    self.chat(from: snapshot)
-                } else {
-                    Color.clear
+            VStack(spacing: 0) {
+                self.bannerStrip
+                Group {
+                    if let snapshot = self.viewModel.snapshot {
+                        self.chat(from: snapshot)
+                    } else {
+                        Color.clear
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.conversationHeight = $0 }
             .navigationTitle(self.viewModel.name)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -288,6 +303,19 @@ private extension ChatView {
             if focused, self.viewModel.notice?.edge == .bottom {
                 self.viewModel.dismissNotice()
             }
+        }
+    }
+
+    /// The shop's banners, on at most a quarter of the room they share with the conversation.
+    @ViewBuilder
+    var bannerStrip: some View {
+        let banners = self.viewModel.banners.visible
+        if !banners.isEmpty {
+            BannerStrip(
+                banners: banners,
+                maxHeight: self.conversationHeight / 4,
+                onDismiss: { self.viewModel.banners.dismiss($0) }
+            )
         }
     }
 
@@ -331,6 +359,7 @@ private extension ChatView {
                     || self.viewModel.isLivechatBusy
                     || self.viewModel.isLoadingHistory
             )
+            .accessibilityLabel(L10n.chatReset.string)
         }
     }
 
@@ -429,7 +458,7 @@ private extension ChatView {
     @ViewBuilder
     var bottomNotice: some View {
         if let notice = self.viewModel.notice, notice.edge == .bottom {
-            self.noticeBar(notice.message)
+            self.noticeBar(notice)
                 .padding(.bottom, self.appearance.spacing.units(2))
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
         }
@@ -438,15 +467,15 @@ private extension ChatView {
     @ViewBuilder
     var topNotice: some View {
         if let notice = self.viewModel.notice, notice.edge == .top {
-            self.noticeBar(notice.message)
+            self.noticeBar(notice)
                 .transition(.move(edge: .top))
         }
     }
 
-    func noticeBar(_ message: String) -> some View {
+    func noticeBar(_ notice: Notice) -> some View {
         NoticeBar(
-            icon: ChatAppearance.Symbol.notice,
-            message: message
+            message: notice.message,
+            kind: notice.kind
         )
         .padding(.horizontal, self.appearance.spacing.units(4))
     }
@@ -730,6 +759,7 @@ private extension ChatView {
             ),
             placeholder: self.viewModel.inputPlaceholder,
             leadingIcon: ChatAppearance.Symbol.privacy,
+            leadingLabel: L10n.privacyTitle.string,
             showsAttachButton: self.viewModel.offersAttachments,
             canAttach: self.viewModel.canAttachConsideringLivechat,
             isEncodingAttachment: self.viewModel.isEncodingAttachment,

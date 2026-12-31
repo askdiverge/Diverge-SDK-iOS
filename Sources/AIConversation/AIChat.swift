@@ -56,60 +56,37 @@ public enum DivergeAPI {
 public final class AIChat {
 
     private static var sharedConfiguration: Configuration?
-    /// Instances minted from the shared configuration are one app-wide chat, so whether it has
-    /// been rated, the cards that arrived live and the identity of its view outlive each of them.
-    private static var sharedRatingSession = RatingSession()
-    private static var sharedLiveCards = LiveCards()
-    private static var sharedSessionMetadata = SessionMetadataQueue()
-    private static var sharedViewIdentity = UUID()
+    /// Instances minted from the shared configuration are one app-wide chat, so its visitor, and
+    /// what the chat remembers about them, outlives each of them.
+    private static var sharedVisitorSession = VisitorSession()
 
     private let configuration: Configuration
-    private let service: ChatService
-    let ratingSession: RatingSession
-    let liveCards: LiveCards
-    /// Metadata the host set, waiting for a session to send it to.
-    let sessionMetadata: SessionMetadataQueue
-    /// The identity of the views this chat mints, so a view a host builds from another chat in the
-    /// same place starts that chat's session.
-    private let viewIdentity: UUID
+    private let visitorSession: VisitorSession
+    /// The service of the visitor in `serviceVisitorID`. It holds their token, so another visitor
+    /// gets a new one.
+    private var visitorService: ChatService
+    private var serviceVisitorID: UUID
 
     /// Registers shared configuration for the no-argument ``init()``. Stores the config
     /// only — it neither returns nor retains an instance. Call once, typically at launch.
     public static func configure(_ configuration: Configuration) {
         Self.sharedConfiguration = configuration
-        Self.sharedRatingSession = RatingSession()
-        Self.sharedLiveCards = LiveCards()
-        Self.sharedSessionMetadata = SessionMetadataQueue()
-        Self.sharedViewIdentity = UUID()
+        Self.sharedVisitorSession = VisitorSession()
     }
 
     /// Direct initialisation — equivalent to ``configure(_:)`` followed by ``init()``, except that
     /// the chat belongs to this instance alone: whether it has been rated, and the chat a view
     /// minted from it shows.
     public convenience init(_ configuration: Configuration) {
-        self.init(
-            configuration: configuration,
-            ratingSession: RatingSession(),
-            liveCards: LiveCards(),
-            sessionMetadata: SessionMetadataQueue(),
-            viewIdentity: UUID()
-        )
+        self.init(configuration: configuration, visitorSession: VisitorSession())
     }
 
-    private init(
-        configuration: Configuration,
-        ratingSession: RatingSession,
-        liveCards: LiveCards,
-        sessionMetadata: SessionMetadataQueue,
-        viewIdentity: UUID
-    ) {
+    private init(configuration: Configuration, visitorSession: VisitorSession) {
         self.configuration = configuration
-        self.ratingSession = ratingSession
-        self.liveCards = liveCards
-        self.sessionMetadata = sessionMetadata
-        self.viewIdentity = viewIdentity
+        self.visitorSession = visitorSession
         // The  hooks wire straight to the service / token store.
-        self.service = Self.makeService(for: configuration)
+        self.visitorService = Self.makeService(for: configuration, visitorSession: visitorSession)
+        self.serviceVisitorID = visitorSession.visitor.id
     }
 
     /// Picks up the configuration registered via ``configure(_:)``. Calling this before
@@ -118,13 +95,42 @@ public final class AIChat {
         guard let configuration = Self.sharedConfiguration else {
             preconditionFailure("AIChat() requires AIChat.configure(_:) to be called first.")
         }
-        self.init(
-            configuration: configuration,
-            ratingSession: Self.sharedRatingSession,
-            liveCards: Self.sharedLiveCards,
-            sessionMetadata: Self.sharedSessionMetadata,
-            viewIdentity: Self.sharedViewIdentity
-        )
+        self.init(configuration: configuration, visitorSession: Self.sharedVisitorSession)
+    }
+
+    /// Tells the chat that the visitor has changed, such as after a login or logout. Call it once
+    /// `tokenProvider` returns the new visitor's token.
+    ///
+    /// The chat drops the token it holds and everything it remembers about the visitor who left:
+    /// their conversation on screen, unsent text and photos, and metadata still waiting to be sent.
+    /// A chat on screen starts again at once and asks `tokenProvider` for the token; otherwise the
+    /// next one shown does. Set the new visitor's metadata after this call. The backend resets and
+    /// closes nothing, so a visitor who returns finds their conversation, and an open livechat
+    /// session, as they left it.
+    ///
+    /// Call it on any instance made with ``init()`` to reach every chat of the shared configuration;
+    /// on one made with ``init(_:)`` it reaches that instance's chats.
+    public func invalidateSession() {
+        self.visitorSession.invalidate()
+    }
+}
+
+extension AIChat {
+
+    var ratingSession: RatingSession { self.visitorSession.visitor.ratingSession }
+
+    var liveCards: LiveCards { self.visitorSession.visitor.liveCards }
+
+    var sessionMetadata: SessionMetadataQueue { self.visitorSession.visitor.sessionMetadata }
+
+    /// The service the current visitor's chats share, and with it their token.
+    var service: ChatService {
+        let visitorID = self.visitorSession.visitor.id
+        if self.serviceVisitorID != visitorID {
+            self.visitorService = Self.makeService(for: self.configuration, visitorSession: self.visitorSession)
+            self.serviceVisitorID = visitorID
+        }
+        return self.visitorService
     }
 }
 
@@ -143,25 +149,36 @@ public extension AIChat {
     /// - Parameter navigationBarOwner: The owner of the navigation bar that shows the chat's title and
     ///   toolbar items. Pass ``NavigationBarOwner/host`` when the chat is pushed onto a navigation stack.
     func makeView(navigationBarOwner: NavigationBarOwner = .chat) -> some View {
-        ChatView(
+        VisitorChatView(session: self.visitorSession) { visitor in
+            self.makeChat(for: visitor, navigationBarOwner: navigationBarOwner)
+        }
+        .environment(\.openURL, self.openURL)
+    }
+
+    private func makeChat(
+        for visitor: VisitorSession.Visitor,
+        navigationBarOwner: NavigationBarOwner
+    ) -> ChatView {
+        let service = self.service
+        return ChatView(
             viewModel: .init(
-                service: self.service,
+                service: service,
                 contextProvider: self.configuration.contextProvider,
                 conversationFlow: self.configuration.conversationFlow,
                 attachments: self.configuration.attachments,
                 features: self.configuration.features,
+                fontFamily: self.configuration.fontFamily,
                 onClose: self.configuration.onClose,
                 onLivechatSessionChange: self.configuration.onLivechatSessionChange,
                 conversationRatingMode: self.configuration.rating,
-                ratingSession: self.ratingSession,
-                liveCards: self.liveCards,
-                sessionMetadata: self.sessionMetadata,
-                dependencies: .live(service: self.service)
+                ratingSession: visitor.ratingSession,
+                liveCards: visitor.liveCards,
+                dismissedBanners: visitor.dismissedBanners,
+                sessionMetadata: visitor.sessionMetadata,
+                dependencies: .live(service: service)
             ),
             navigationBarOwner: navigationBarOwner
         )
-        .id(self.viewIdentity)
-        .environment(\.openURL, self.openURL)
     }
 
 #if canImport(UIKit)
@@ -251,13 +268,15 @@ public extension AIChat {
         let rating: Rating
         /// The features the chat requests and shows. Defaults to every ``Feature``.
         let features: Set<Feature>
+        /// The font family the chat draws in; `nil` for the chatbot's own font.
+        let fontFamily: String?
 
 #if os(macOS)
         /// - Parameters:
         ///   - tokenProvider: Returns the visitor's current session token. Called when this chat
         ///     has no token: at its first request, after a successful `deleteData`, after a
-        ///     `resetConversation` that threw, and after a conversation or configuration request is
-        ///     rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
+        ///     `resetConversation` that threw, after ``AIChat/invalidateSession()``, and after a
+        ///     conversation or configuration request is rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
         ///     when), return it, so the chat continues the visitor's conversation. Once it has
         ///     expired, exchange it with `/auth/reset`, which keeps the visitor and starts a new
         ///     conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days
@@ -282,12 +301,15 @@ public extension AIChat {
         ///     accepts it, and the next `tokenProvider` call mints a new visitor. If there is no
         ///     stored token because this hook or a `visitor.data.deleted` event already removed it,
         ///     the data is deleted: return. Throw in every other case, so the visitor is not told
-        ///     their data was deleted when your backend cannot confirm it.
+        ///     their data was deleted when your backend cannot confirm it. The delete sheet stays
+        ///     open until this returns or throws, so give its requests a timeout.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
-        ///   - contextProvider: Per-message page/screen context, resolved at send time.
-        ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
-        ///     name); it is forwarded verbatim to the backend, so the host must not pass PII through
-        ///     it and owns the privacy declaration for anything identifying it chooses to send.
+        ///   - contextProvider: The page or screen the visitor is on, resolved for each message and
+        ///     request for a live agent, and when the chat opens or comes back on screen, to pick
+        ///     the shop's banners for it: a path or web address is then sent as part of a URL, any
+        ///     other text is not. `nil` → no context sent. Intended for non-identifying context (SKU, category, screen name); it
+        ///     is forwarded verbatim to the backend, so the host must not pass PII through it and
+        ///     owns the privacy declaration for anything identifying it chooses to send.
         ///   - onOpenLink: Receives tapped in-message links and attachment downloads for the host
         ///     to route. Attachment links are signed and short-lived; opening them in-app keeps
         ///     them out of the browser's history. Absent → default OS open.
@@ -297,14 +319,20 @@ public extension AIChat {
         ///     connected agent changes while the chat is on screen, so the host can show the agent
         ///     in its own UI and know a session was open when the visitor closed the chat.
         ///   - environment: Which Diverge backend to talk to. Defaults to production.
-        ///   - attachments: Attachment sources in the composer. Defaults to ``Attachments/photoLibrary``;
-        ///     pass ``Attachments/disabled`` when the chatbot's flow does not handle images.
-        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close.
-        ///     Defaults to ``Rating/enabled``.
-        ///   - features: The features the chat requests from the backend and shows. Defaults to
-        ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
-        ///     feature is offered to the visitor when it is in this set and switched on for the
-        ///     chatbot in the Diverge dashboard.
+        ///   - attachments: Where the visitor's photos come from when `features` holds
+        ///     ``Feature/photos``. Defaults to ``Attachments/photoLibrary``. ``Attachments/disabled``
+        ///     also switches photos off.
+        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close when
+        ///     `features` holds ``Feature/conversationRating``. Defaults to ``Rating/enabled``.
+        ///     ``Rating/disabled`` also switches the prompt off.
+        ///   - features: The features the chat offers, the one place to switch each on or off.
+        ///     Defaults to every ``Feature`` this SDK supports, including those a later SDK version
+        ///     adds. A feature that is set up in the Diverge dashboard is offered to the visitor
+        ///     when it is in this set and switched on there.
+        ///   - fontFamily: The family name of the font the chat draws in, such as the one your app
+        ///     bundles, in place of the font set for the chatbot in the Diverge dashboard, which the
+        ///     chat then does not download. The font must be registered in the app; a name the
+        ///     system does not know draws in the system font. `nil` uses the chatbot's font.
         public init(
             tokenProvider: @escaping @Sendable () async throws -> String,
             resetConversation: @escaping @Sendable () async throws -> String,
@@ -316,7 +344,8 @@ public extension AIChat {
             environment: DivergeAPI.Environment = .production,
             attachments: Attachments = .photoLibrary,
             rating: Rating = .enabled,
-            features: Set<Feature> = Set(Feature.allCases)
+            features: Set<Feature> = Set(Feature.allCases),
+            fontFamily: String? = nil
         ) {
             self.tokenProvider = tokenProvider
             self.resetConversation = resetConversation
@@ -330,13 +359,14 @@ public extension AIChat {
             self.attachments = attachments
             self.rating = rating
             self.features = features
+            self.fontFamily = fontFamily
         }
 #else
         /// - Parameters:
         ///   - tokenProvider: Returns the visitor's current session token. Called when this chat
         ///     has no token: at its first request, after a successful `deleteData`, after a
-        ///     `resetConversation` that threw, and after a conversation or configuration request is
-        ///     rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
+        ///     `resetConversation` that threw, after ``AIChat/invalidateSession()``, and after a
+        ///     conversation or configuration request is rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
         ///     when), return it, so the chat continues the visitor's conversation. Once it has
         ///     expired, exchange it with `/auth/reset`, which keeps the visitor and starts a new
         ///     conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days
@@ -361,12 +391,15 @@ public extension AIChat {
         ///     accepts it, and the next `tokenProvider` call mints a new visitor. If there is no
         ///     stored token because this hook or a `visitor.data.deleted` event already removed it,
         ///     the data is deleted: return. Throw in every other case, so the visitor is not told
-        ///     their data was deleted when your backend cannot confirm it.
+        ///     their data was deleted when your backend cannot confirm it. The delete sheet stays
+        ///     open until this returns or throws, so give its requests a timeout.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
-        ///   - contextProvider: Per-message page/screen context, resolved at send time.
-        ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
-        ///     name); it is forwarded verbatim to the backend, so the host must not pass PII through
-        ///     it and owns the privacy declaration for anything identifying it chooses to send.
+        ///   - contextProvider: The page or screen the visitor is on, resolved for each message and
+        ///     request for a live agent, and when the chat opens or comes back on screen, to pick
+        ///     the shop's banners for it: a path or web address is then sent as part of a URL, any
+        ///     other text is not. `nil` → no context sent. Intended for non-identifying context (SKU, category, screen name); it
+        ///     is forwarded verbatim to the backend, so the host must not pass PII through it and
+        ///     owns the privacy declaration for anything identifying it chooses to send.
         ///   - onOpenLink: Receives tapped in-message links and attachment downloads for the host
         ///     to route. Attachment links are signed and short-lived; opening them in-app keeps
         ///     them out of the browser's history. Absent → default OS open.
@@ -377,14 +410,20 @@ public extension AIChat {
         ///     in its own UI and know a session was open when the visitor closed the chat.
         ///   - conversationFlow: The layout the conversation flows in. Defaults to ``ConversationFlow/topDown``.
         ///   - environment: Which Diverge backend to talk to. Defaults to production.
-        ///   - attachments: Attachment sources in the composer. Defaults to ``Attachments/photoLibrary``;
-        ///     pass ``Attachments/disabled`` when the chatbot's flow does not handle images.
-        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close.
-        ///     Defaults to ``Rating/enabled``.
-        ///   - features: The features the chat requests from the backend and shows. Defaults to
-        ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
-        ///     feature is offered to the visitor when it is in this set and switched on for the
-        ///     chatbot in the Diverge dashboard.
+        ///   - attachments: Where the visitor's photos come from when `features` holds
+        ///     ``Feature/photos``. Defaults to ``Attachments/photoLibrary``. ``Attachments/disabled``
+        ///     also switches photos off.
+        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close when
+        ///     `features` holds ``Feature/conversationRating``. Defaults to ``Rating/enabled``.
+        ///     ``Rating/disabled`` also switches the prompt off.
+        ///   - features: The features the chat offers, the one place to switch each on or off.
+        ///     Defaults to every ``Feature`` this SDK supports, including those a later SDK version
+        ///     adds. A feature that is set up in the Diverge dashboard is offered to the visitor
+        ///     when it is in this set and switched on there.
+        ///   - fontFamily: The family name of the font the chat draws in, such as the one your app
+        ///     bundles, in place of the font set for the chatbot in the Diverge dashboard, which the
+        ///     chat then does not download. The font must be registered in the app; a name the
+        ///     system does not know draws in the system font. `nil` uses the chatbot's font.
         public init(
             tokenProvider: @escaping @Sendable () async throws -> String,
             resetConversation: @escaping @Sendable () async throws -> String,
@@ -397,7 +436,8 @@ public extension AIChat {
             environment: DivergeAPI.Environment = .production,
             attachments: Attachments = .photoLibrary,
             rating: Rating = .enabled,
-            features: Set<Feature> = Set(Feature.allCases)
+            features: Set<Feature> = Set(Feature.allCases),
+            fontFamily: String? = nil
         ) {
             self.tokenProvider = tokenProvider
             self.resetConversation = resetConversation
@@ -411,6 +451,7 @@ public extension AIChat {
             self.attachments = attachments
             self.rating = rating
             self.features = features
+            self.fontFamily = fontFamily
         }
 #endif
     }

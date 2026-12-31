@@ -72,6 +72,7 @@ extension ChatService {
         case livechatFeedback = "api/v1/chat/livechat/feedback"
         case rate = "api/v1/chat/rate"
         case export = "api/v1/chat/export"
+        case banners = "api/v1/chat/banners"
     }
 
     func url(for endpoint: Endpoint) -> URL {

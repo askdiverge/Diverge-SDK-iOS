@@ -20,7 +20,8 @@ extension ChatView {
         }
 
         private(set) var phase: Phase = .loading
-        private(set) var appearance: ChatAppearance?
+        /// The default theme in the host's font until the config lands, the error screen included.
+        private(set) var appearance: ChatAppearance
 
         private(set) var name = ""
         private(set) var subtitle: Subtitle?
@@ -57,6 +58,8 @@ extension ChatView {
         @ObservationIgnored let attachments: AIChat.Attachments
         /// Host-configured features; the chat shows only the responses that belong to them.
         @ObservationIgnored let features: Set<AIChat.Feature>
+        /// The host's font family, drawn in place of the chatbot's.
+        @ObservationIgnored private let hostFontFamily: String?
         @ObservationIgnored let encodeAttachment: AttachmentEncoder
         @ObservationIgnored private let service: ChatService
         @ObservationIgnored let pageContext: @Sendable () async -> String?
@@ -72,6 +75,8 @@ extension ChatView {
         @ObservationIgnored let conversationRating: ConversationRatingController
         /// Downloads the visitor's data for the privacy sheet, which saves it where they choose.
         @ObservationIgnored let dataExport: DataExportController
+        /// The shop's banners above the conversation.
+        @ObservationIgnored let banners: BannersController
         /// Whether conversation close should present `/rate`.
         @ObservationIgnored private let conversationRatingMode: AIChat.Rating
         /// The host's `onClose` hook, called once the visitor has closed the chat.
@@ -159,13 +164,25 @@ extension ChatView {
         /// session whose rating of its own (CSAT) was given, or is asked for because this screen saw
         /// it close, is rated there, so a close after it asks nothing more.
         var shouldOfferRating: Bool {
-            self.conversationRatingMode == .enabled
+            self.features.contains(.conversationRating)
+                && self.conversationRatingMode == .enabled
                 && self.onClose != nil
                 && !self.conversationRating.hasRated
                 && !(self.snapshot?.user.isEmpty ?? true)
                 && !self.livechatStatus.isInSession
                 && !self.rating.closedSessionHasRating
                 && !self.isLivechatBusy
+        }
+
+        /// Whether the privacy sheet lets the visitor download their data.
+        var offersDataDownload: Bool {
+            self.features.contains(.dataDownload)
+        }
+
+        /// Loads the shop's banners for the page the visitor is on.
+        func loadBanners() {
+            guard self.features.contains(.banners) else { return }
+            self.banners.load()
         }
 
         /// True when the host provided ``AIChat/Configuration/onClose``.
@@ -185,11 +202,13 @@ extension ChatView {
             conversationFlow: AIChat.ConversationFlow,
             attachments: AIChat.Attachments,
             features: Set<AIChat.Feature>,
+            fontFamily: String?,
             onClose: (@MainActor () -> Void)?,
             onLivechatSessionChange: (@MainActor (AIChat.LivechatSessionInfo) -> Void)?,
             conversationRatingMode: AIChat.Rating,
             ratingSession: RatingSession,
             liveCards: LiveCards,
+            dismissedBanners: DismissedBanners,
             sessionMetadata: SessionMetadataQueue,
             dependencies: Dependencies
         ) {
@@ -201,6 +220,8 @@ extension ChatView {
             self.conversationFlow = conversationFlow
             self.attachments = attachments
             self.features = features
+            self.hostFontFamily = fontFamily
+            self.appearance = ChatAppearance(theme: .default, fontFamily: fontFamily)
             self.encodeAttachment = dependencies.encodeAttachment
             self.onClose = onClose
             self.onLivechatSessionChange = onLivechatSessionChange
@@ -213,6 +234,11 @@ extension ChatView {
                 submitRating: dependencies.rateConversation
             )
             self.dataExport = DataExportController(fetchExport: dependencies.exportData)
+            self.banners = BannersController(
+                dismissed: dismissedBanners,
+                pageContext: self.pageContext,
+                fetchBanners: dependencies.fetchBanners
+            )
             self.livechat = dependencies.livechat
             self.waitingForm = WaitingFormController(
                 fetchForm: dependencies.fetchForm,
@@ -274,6 +300,18 @@ extension ChatView {
             await self.bootstrap()
         }
 
+        /// The host's font family, or the chatbot's once it is downloaded and registered.
+        private func fontFamily(for config: ChatConfig) async -> String? {
+            if let hostFontFamily { return hostFontFamily }
+            let font = config.theme.font.ios
+            return await FontLoader.loadFamily(
+                url: font.assetUrl,
+                sha256: font.sha256,
+                format: font.format,
+                fetch: { [service = self.service] in try await service.fetchData($0) }
+            )
+        }
+
         /// Config → provider → snapshot stream → first history page.
         /// A config failure is surfaced on `phase` (retry re-enters here),
         /// a history failure is non-fatal.
@@ -285,13 +323,7 @@ extension ChatView {
                 self.avatar = await self.loadImage(config.display.avatar.url, maxPixelSize: 200)
                 self.logo = await self.loadImage(config.theme.header.logo.url, maxPixelSize: 600)
                     .map { HeaderLogo(image: $0, alignment: config.theme.header.alignment) }
-                let fontFamily = await FontLoader.loadFamily(
-                    url: config.theme.font.ios.assetUrl,
-                    sha256: config.theme.font.ios.sha256,
-                    format: config.theme.font.ios.format,
-                    fetch: { [service = self.service] in try await service.fetchData($0) }
-                )
-                self.appearance = ChatAppearance(config, fontFamily: fontFamily)
+                self.appearance = ChatAppearance(config, fontFamily: await self.fontFamily(for: config))
                 self.name = config.display.name
                 self.subtitle = config.display.subtitle.map { Subtitle($0) }
                 self.privacyPolicyURL = config.display.privacyPolicyUrl
@@ -300,8 +332,8 @@ extension ChatView {
                     service: self.service,
                     pageContext: self.pageContext,
                     welcomeMessage: config.display.welcomeMessage,
-                    acceptsImageUploadPrompts: self.attachments == .photoLibrary,
-                    shownFeatures: Set(self.features.map(\.shownProfile))
+                    acceptsImageUploadPrompts: self.offersAttachments,
+                    shownFeatures: Set(self.features.compactMap(\.shownProfile))
                 )
 
                 self.provider = provider
@@ -326,6 +358,7 @@ extension ChatView {
                 self.bindSessionMetadata()
                 self.waitingForm.configure(formId: config.livechatWaitingFormId)
                 self.startLivechat(with: config.livechat)
+                self.loadBanners()
                 self.phase = .ready
 
             } catch {
@@ -333,34 +366,39 @@ extension ChatView {
             }
         }
 
-        /// Sends a user message (draft text and any pending attachments), to the agent while a
-        /// livechat session is active and otherwise to the assistant. Recoverable failures
+        /// Sends a user message (draft text and the pending attachments), to the agent while a
+        /// livechat session is active and otherwise to the assistant, which takes one photo per
+        /// message; any others stay in the composer. Recoverable failures
         /// (busy, retryable) bounce inline as a notice so the input stays stateless; a 401 ends
         /// the session and escapes as ``SessionEnded`` for the view to alert on.
         func send() async throws(SessionEnded) {
             if self.notice?.edge == .bottom { self.dismissNotice() }
-            let text = self.currentMessage
-            let attachments = self.pendingAttachments
-            let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-
-            guard let provider = self.provider, hasText || !attachments.isEmpty else { return }
+            guard let provider = self.provider, self.hasDraft else { return }
             guard !self.isSending, !self.isResetting else {
                 self.present(Notice(edge: .bottom, message: L10n.noticeBusy.string, autoDismiss: .seconds(1)))
                 return
             }
+            self.isSending = true
+            defer { self.isSending = false }
+            await self.livechat.endTyping()
+
+            // From here to `deliver` nothing suspends, so the photos are counted for the same
+            // recipient the message goes to.
+            let text = self.currentMessage
+            let (attachments, kept) = self.splitPendingAttachments()
+            let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            // The draft can have gone with its conversation while the agent was told.
+            guard hasText || !attachments.isEmpty else { return }
             // An agent session that refuses photos gets none; the text stays for the next send.
             if !attachments.isEmpty, self.livechatStatus == .active, !self.livechatConfig.attachmentsEnabled {
                 self.dropPendingAttachmentsForLivechat()
                 return
             }
-            self.isSending = true
-            defer { self.isSending = false }
 
             self.currentMessage = ""
-            self.pendingAttachments = []
+            self.pendingAttachments = kept
 
             do {
-                await self.livechat.endTyping()
                 try await self.deliver(
                     hasText ? text : "",
                     attachments: attachments.map(\.attachment),
@@ -554,13 +592,14 @@ extension ChatView {
 
         /// Resets the conversation. An open livechat session is closed first, because nobody could
         /// close it once the visitor is replaced; the view asks the visitor to confirm that. A reset
-        /// during a send or a history load does nothing, and a rotation that fails after a close
-        /// leaves the conversation in place with a notice.
+        /// during a send or a history load does nothing, and a rotation that fails leaves the
+        /// conversation in place with a notice.
         func reset() async {
             guard !self.isLivechatBusy, !self.isSending, !self.isResetting, !self.isLoadingHistory else { return }
             self.isResetting = true
             defer { self.isResetting = false }
-            let closesSession = self.livechatStatus.isInSession
+            // So a second failure is shown and read out as a new one.
+            if self.notice?.edge == .top { self.dismissNotice() }
             guard await self.closeLivechatBeforeReset() else { return }
             await self.fenceLivechat()
             self.conversationEpoch += 1
@@ -568,11 +607,13 @@ extension ChatView {
                 try await self.provider?.reset()
             } catch {
                 // A failed reset leaves the conversation, and its form drafts, as they were. The
-                // session it closed stays closed, so the visitor hears the reset didn't happen.
+                // session it closed stays closed, and the visitor hears the reset didn't happen.
                 await self.resumeLivechat()
-                if closesSession {
-                    self.presentLivechatNotice(L10n.noticeSendFailed)
-                }
+                self.present(Notice(
+                    edge: .top,
+                    message: L10n.noticeResetFailed.string,
+                    autoDismiss: .seconds(4)
+                ))
                 return
             }
             self.dropConversationState()
@@ -580,10 +621,10 @@ extension ChatView {
         }
 
         /// Request deletion of visitor data and end the session. Rethrows so the delete sheet can act on the
-        /// hook's suspension point — success dismisses it, a failure leaves it open for the host. A
-        /// send or reset in flight would refuse it before the host heard of it, so the sheet's confirm
-        /// waits for them. Livechat snapshots are held until the delete settles, so a delete that
-        /// fails leaves the session as it was.
+        /// hook's suspension point — success dismisses it and is confirmed with a notice, a failure
+        /// stays on the sheet. A send or reset in flight would refuse it before the host heard of it,
+        /// so the sheet's confirm waits for them. Livechat snapshots are held until the delete settles,
+        /// so a delete that fails leaves the session as it was.
         func delete() async throws(DeletionFailed) {
             guard self.canDeleteData else { throw DeletionFailed() }
             self.livechatEpoch += 1
@@ -605,6 +646,12 @@ extension ChatView {
             // The text the visitor had not sent goes with the rest of their data.
             self.currentMessage = ""
             self.sessionMetadata.clear()
+            self.present(Notice(
+                edge: .top,
+                message: L10n.noticeDataDeleted.string,
+                autoDismiss: .seconds(4),
+                kind: .confirmation
+            ))
         }
 
         /// Sends the host's metadata through this chat while it is on screen with a session, and

@@ -108,6 +108,13 @@ private extension ConversationBottomFlowingList {
         } action: { _, away in
             if self.isScrolledAway != away { self.isScrolledAway = away }
         }
+        .onScrollGeometryChange(for: Viewport.self) { self.viewport($0) } action: { old, new in
+            // Something above the list took room, as when the banners arrive after opening, so a
+            // list resting on its newest turn brings that turn back into view. The keyboard for the
+            // composer is followed by the scroll its focus starts.
+            guard new.height < old.height, old.isAtEnd, !self.isInputFocused, !self.isEditingForm else { return }
+            self.scrollToNewest(self.snapshot.turns.last?.id, proxy: proxy, animated: true)
+        }
     }
 
 }
@@ -115,6 +122,17 @@ private extension ConversationBottomFlowingList {
 // MARK: - Scroll state
 
 private extension ConversationBottomFlowingList {
+
+    /// The room the list has, and whether it rests on the end of the conversation.
+    struct Viewport: Equatable {
+        let height: CGFloat
+        let isAtEnd: Bool
+    }
+
+    func viewport(_ geometry: ScrollGeometry) -> Viewport {
+        let below = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.visibleRect.maxY
+        return Viewport(height: geometry.containerSize.height, isAtEnd: below <= self.appearance.spacing.units(4))
+    }
 
     /// Lands on the newest turn. Callers pass `nil` to suppress the scroll (the reader has scrolled away).
     /// programmatic jump interpolates instead of tearing the offset out from under an active gesture.
