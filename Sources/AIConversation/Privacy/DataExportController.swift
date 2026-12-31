@@ -6,8 +6,8 @@
 import Foundation
 import AIConversationEngine
 
-/// Downloads the visitor's data (`GET /export`) and holds it in memory until the system save dialog
-/// has written it where the visitor chose.
+/// Downloads the visitor's data (`GET /export`) and hands it to the system save dialog as a
+/// temporary file, which is gone once the dialog closes.
 @MainActor
 @Observable
 final class DataExportController {
@@ -23,19 +23,22 @@ final class DataExportController {
     private(set) var isFetching = false
     private(set) var outcome: Outcome?
     /// The downloaded export while the save dialog is up.
-    private(set) var document: DataExportDocument?
+    private(set) var file: URL?
     /// Whether the save dialog is up. The dialog clears it when it closes.
     var isChoosingDestination = false
 
     @ObservationIgnored private let fetchExport: Fetcher
+    @ObservationIgnored private let exportFile: DataExportFile
 
-    init(fetchExport: @escaping Fetcher) {
+    init(fetchExport: @escaping Fetcher, exportFile: DataExportFile = DataExportFile()) {
         self.fetchExport = fetchExport
+        self.exportFile = exportFile
     }
 
     /// Downloads the export and opens the save dialog. A failure shows on the sheet, where the
-    /// visitor can try again; a 401 escapes as ``ChatView/SessionEnded``. A download cancelled with
-    /// its task changes nothing, because ``clear()`` has already reset the sheet.
+    /// visitor can try again; a 401 escapes as ``ChatView/SessionEnded``, also when the sheet closed
+    /// first, because the session is over either way. A download cancelled with its task changes
+    /// nothing else, because ``clear()`` has already reset the sheet.
     func fetch() async throws(ChatView.SessionEnded) {
         guard !self.isFetching, !self.isChoosingDestination else { return }
         self.outcome = nil
@@ -43,20 +46,20 @@ final class DataExportController {
         do {
             let data = try await self.fetchExport()
             guard !Task.isCancelled else { return }
+            self.file = try self.exportFile.write(data)
             self.isFetching = false
-            self.document = DataExportDocument(data: data)
             self.isChoosingDestination = true
         } catch {
-            guard !Task.isCancelled else { return }
-            self.isFetching = false
+            if !Task.isCancelled { self.isFetching = false }
             if case ChatServiceError.sessionExpired = error { throw ChatView.SessionEnded() }
+            guard !Task.isCancelled else { return }
             self.outcome = .failed
         }
     }
 
-    /// The save dialog wrote the document, or could not.
+    /// The save dialog moved the file, or could not.
     func finishSaving(_ result: Result<URL, any Error>) {
-        self.document = nil
+        self.discardFile()
         self.outcome = switch result {
         case .success: .saved
         case .failure: .failed
@@ -65,14 +68,19 @@ final class DataExportController {
 
     /// The visitor closed the save dialog without saving.
     func cancelSaving() {
-        self.document = nil
+        self.discardFile()
     }
 
     /// Forgets the export and its outcome when the privacy sheet closes.
     func clear() {
         self.isFetching = false
         self.outcome = nil
-        self.document = nil
         self.isChoosingDestination = false
+        self.discardFile()
+    }
+
+    private func discardFile() {
+        self.file = nil
+        self.exportFile.remove()
     }
 }

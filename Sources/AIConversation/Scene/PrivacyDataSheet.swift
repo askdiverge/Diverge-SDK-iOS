@@ -98,13 +98,21 @@ struct PrivacyDataSheetModifier: ViewModifier {
     }
 
     private func exportData() {
+        // VoiceOver can still reach the row beneath the spinner. A second download would take the
+        // task that closing the sheet cancels.
+        guard self.exportTask == nil else { return }
         self.exportTask = Task {
             do {
                 try await self.dataExport.fetch()
+                if !Task.isCancelled { self.exportTask = nil }
             } catch {
-                // The session-ended alert needs the sheet gone.
-                self.afterDismiss = self.onSessionExpired
-                self.destination = nil
+                if Task.isCancelled, self.destination == nil {
+                    self.onSessionExpired()
+                } else {
+                    // The session-ended alert needs the sheet gone.
+                    self.afterDismiss = self.onSessionExpired
+                    self.destination = nil
+                }
             }
         }
     }

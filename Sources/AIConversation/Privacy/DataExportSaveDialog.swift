@@ -4,19 +4,17 @@
 //
 
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// Opens the system save dialog over the modified view once an export has been downloaded.
+/// Opens the system save dialog over the modified view once an export has been downloaded. The
+/// dialog moves the file, so saving it leaves no copy in the app.
 struct DataExportSaveDialog: ViewModifier {
 
     @Bindable var dataExport: DataExportController
 
     func body(content: Content) -> some View {
-        content.fileExporter(
+        content.fileMover(
             isPresented: self.$dataExport.isChoosingDestination,
-            document: self.dataExport.document,
-            contentTypes: [.json],
-            defaultFilename: DataExportDocument.suggestedName,
+            file: self.dataExport.file,
             onCompletion: { self.dataExport.finishSaving($0) },
             onCancellation: { self.dataExport.cancelSaving() }
         )
