@@ -143,6 +143,15 @@ set with every call to the chat API, and leaves out what arrives for a feature o
 features: [.productRecommendations, .contactForms]  // forms without livechat
 ```
 
+**`fontFamily`** — the font the chat draws in. Left `nil`, the chat uses the font set for the chatbot
+in the Diverge dashboard. Pass the family name of a font your app has registered to draw the chat in
+your app's own font instead; the dashboard's font is then not downloaded. Sizes and Dynamic Type stay
+as they are, and a name the system does not know draws in the system font.
+
+```swift
+fontFamily: "Avenir Next"
+```
+
 **`conversationFlow`** — how arriving turns are laid out.
 
 | | |

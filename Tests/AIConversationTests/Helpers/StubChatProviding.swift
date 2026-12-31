@@ -152,6 +152,7 @@ extension ChatView.ViewModel {
             conversationFlow: .topDown,
             attachments: attachments,
             features: features,
+            fontFamily: nil,
             onClose: onClose,
             onLivechatSessionChange: onLivechatSessionChange,
             conversationRatingMode: conversationRatingMode,
