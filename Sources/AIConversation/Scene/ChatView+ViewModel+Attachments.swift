@@ -11,6 +11,15 @@ extension ChatView.ViewModel {
     /// Cap on composer chips so a long pick session cannot grow without bound.
     static let maxPendingAttachments = 8
 
+    /// Photos one message to the assistant carries. The backend answers the first and ignores any
+    /// other.
+    static let maxAssistantAttachments = 1
+
+    /// Photos the visitor can have in the composer for whoever the next message goes to.
+    private var attachmentLimit: Int {
+        self.livechatStatus == .active ? Self.maxPendingAttachments : Self.maxAssistantAttachments
+    }
+
     /// Whether the host offers photo attachments at all.
     var offersAttachments: Bool {
         self.attachments == .photoLibrary
@@ -22,9 +31,13 @@ extension ChatView.ViewModel {
     }
 
     /// The one enable rule for every "add a photo" entry point (composer button, upload-prompt
-    /// card): attachments offered, nothing encoding, nothing streaming.
+    /// card): attachments offered, room for one more in the next message, nothing encoding, nothing
+    /// streaming.
     var canAttach: Bool {
-        self.offersAttachments && !self.isEncodingAttachment && !self.isStreaming
+        self.offersAttachments
+            && self.pendingAttachments.count < self.attachmentLimit
+            && !self.isEncodingAttachment
+            && !self.isStreaming
     }
 
     /// Composer attach while livechat is active also requires the server's
@@ -35,6 +48,19 @@ extension ChatView.ViewModel {
             return self.livechatConfig.attachmentsEnabled
         }
         return true
+    }
+
+    /// Whether the composer holds text or a photo to send.
+    var hasDraft: Bool {
+        !self.pendingAttachments.isEmpty
+            || !self.currentMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The composer's photos split into those the next message carries and those that stay for the
+    /// one after it: a draft made for an agent can hold more photos than the assistant takes.
+    func splitPendingAttachments() -> (sent: [PendingAttachment], kept: [PendingAttachment]) {
+        let limit = self.attachmentLimit
+        return (Array(self.pendingAttachments.prefix(limit)), Array(self.pendingAttachments.dropFirst(limit)))
     }
 
     /// Puts a failed send's text and chips back in the composer, ahead of any picked meanwhile.

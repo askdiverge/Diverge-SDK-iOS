@@ -343,34 +343,39 @@ extension ChatView {
             }
         }
 
-        /// Sends a user message (draft text and any pending attachments), to the agent while a
-        /// livechat session is active and otherwise to the assistant. Recoverable failures
+        /// Sends a user message (draft text and the pending attachments), to the agent while a
+        /// livechat session is active and otherwise to the assistant, which takes one photo per
+        /// message; any others stay in the composer. Recoverable failures
         /// (busy, retryable) bounce inline as a notice so the input stays stateless; a 401 ends
         /// the session and escapes as ``SessionEnded`` for the view to alert on.
         func send() async throws(SessionEnded) {
             if self.notice?.edge == .bottom { self.dismissNotice() }
-            let text = self.currentMessage
-            let attachments = self.pendingAttachments
-            let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-
-            guard let provider = self.provider, hasText || !attachments.isEmpty else { return }
+            guard let provider = self.provider, self.hasDraft else { return }
             guard !self.isSending, !self.isResetting else {
                 self.present(Notice(edge: .bottom, message: L10n.noticeBusy.string, autoDismiss: .seconds(1)))
                 return
             }
+            self.isSending = true
+            defer { self.isSending = false }
+            await self.livechat.endTyping()
+
+            // From here to `deliver` nothing suspends, so the photos are counted for the same
+            // recipient the message goes to.
+            let text = self.currentMessage
+            let (attachments, kept) = self.splitPendingAttachments()
+            let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            // The draft can have gone with its conversation while the agent was told.
+            guard hasText || !attachments.isEmpty else { return }
             // An agent session that refuses photos gets none; the text stays for the next send.
             if !attachments.isEmpty, self.livechatStatus == .active, !self.livechatConfig.attachmentsEnabled {
                 self.dropPendingAttachmentsForLivechat()
                 return
             }
-            self.isSending = true
-            defer { self.isSending = false }
 
             self.currentMessage = ""
-            self.pendingAttachments = []
+            self.pendingAttachments = kept
 
             do {
-                await self.livechat.endTyping()
                 try await self.deliver(
                     hasText ? text : "",
                     attachments: attachments.map(\.attachment),
