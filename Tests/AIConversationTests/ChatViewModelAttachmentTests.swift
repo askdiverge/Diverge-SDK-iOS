@@ -84,7 +84,7 @@ struct ChatViewModelAttachmentTests {
 
     // MARK: - Cap
 
-    @Test("a second pick appends — both photos ride along with the next send")
+    @Test("a second pick appends")
     func secondPickAppends() async throws {
         #expect(ChatView.ViewModel.maxPendingAttachments == 8)
         let results = Queue([try Self.encoded(data: "AA=="), try Self.encoded(data: "BB==")])
@@ -107,6 +107,52 @@ struct ChatViewModelAttachmentTests {
         }
 
         #expect(viewModel.pendingAttachments.map(\.attachment.dataBase64) == Array(payloads.dropFirst()))
+    }
+
+    @Test("the assistant takes one photo per message, so a second waits for the first to go")
+    func assistantTakesOnePhoto() async throws {
+        let viewModel = ChatView.ViewModel.forTesting(provider: StubChatProviding())
+        #expect(viewModel.canAttach)
+
+        viewModel.pendingAttachments = [Self.pending(data: "AA==")]
+        #expect(!viewModel.canAttach)
+
+        try await viewModel.send()
+        #expect(viewModel.canAttach)
+    }
+
+    @Test("photos left from an agent's draft go to the assistant one message at a time")
+    func leftoverPhotosGoOneAtATime() async throws {
+        let provider = StubChatProviding()
+        let viewModel = ChatView.ViewModel.forTesting(provider: provider)
+        let photos = ["AA==", "BB=="].map { Self.pending(data: $0) }
+        viewModel.pendingAttachments = photos
+        viewModel.currentMessage = "caption"
+
+        try await viewModel.send()
+        #expect(provider.lastAttachments == [photos[0].attachment])
+        #expect(viewModel.pendingAttachments == [photos[1]])
+
+        try await viewModel.send()
+        #expect(provider.lastAttachments == [photos[1].attachment])
+        #expect(viewModel.pendingAttachments.isEmpty)
+    }
+
+    @Test("an agent gets every photo in the composer, up to the cap")
+    func agentTakesEveryPhoto() async throws {
+        let provider = StubChatProviding()
+        let viewModel = try await Self.makeAgentSUT(provider: provider, attachmentsEnabled: true)
+        let photos = (0..<ChatView.ViewModel.maxPendingAttachments).map { Self.pending(data: "A\($0)==") }
+
+        viewModel.pendingAttachments = Array(photos.dropLast())
+        #expect(viewModel.canAttachConsideringLivechat)
+        viewModel.pendingAttachments = photos
+        #expect(!viewModel.canAttachConsideringLivechat)
+
+        try await viewModel.send()
+
+        #expect(provider.lastLivechatAttachments == photos.map(\.attachment))
+        #expect(viewModel.pendingAttachments.isEmpty)
     }
 
     // MARK: - Send and restore
@@ -155,8 +201,25 @@ struct ChatViewModelAttachmentTests {
         #expect(viewModel.pendingAttachments == [bounced, picked])
     }
 
-    @Test("a failed send at the photo limit keeps every photo, and one picked while it was in flight")
-    func restoreAtLimitKeepsEveryPhoto() async throws {
+    @Test("a failed send to an agent brings every photo back, ahead of one picked while it was in flight")
+    func failedAgentSendRestoresEveryPhoto() async throws {
+        let provider = StubChatProviding(
+            livechatSendFailure: .retry(popped: .init(text: "", attachments: []), body: nil)
+        )
+        let viewModel = try await Self.makeAgentSUT(provider: provider, attachmentsEnabled: true)
+        let sent = (0..<ChatView.ViewModel.maxPendingAttachments).map { Self.pending(data: "A\($0)==") }
+        let picked = Self.pending(data: "BB==")
+        viewModel.pendingAttachments = sent
+        provider.whileSendingLivechat = { viewModel.pendingAttachments.append(picked) }
+
+        try await viewModel.send()
+
+        #expect(provider.lastLivechatAttachments == sent.map(\.attachment))
+        #expect(viewModel.pendingAttachments == sent + [picked])
+    }
+
+    @Test("a failed send puts its photo back ahead of those left over and one picked while it was in flight")
+    func failedSendRestoresAheadOfLeftovers() async throws {
         let provider = StubChatProviding(sendFailure: .busy(.streaming))
         let viewModel = ChatView.ViewModel.forTesting(provider: provider)
         let sent = (0..<ChatView.ViewModel.maxPendingAttachments).map { Self.pending(data: "A\($0)==") }
@@ -236,17 +299,7 @@ struct ChatViewModelAttachmentTests {
     @Test("an agent session that refuses photos gets none: the chips go with a notice and the text stays")
     func agentRefusingPhotos() async throws {
         let provider = StubChatProviding()
-        let service = MockChatService()
-        service.livechatState = LivechatState(status: .active)
-        let viewModel = ChatView.ViewModel.forTesting(
-            provider: provider,
-            // Ends the poll loop at its first wait, so only the reads a test triggers run.
-            livechat: LivechatSession(service: service) { _ in throw CancellationError() }
-        )
-        viewModel.startLivechat(with: try LivechatFixtures.decoder.decode(LivechatConfig.self, from: Data(
-            #"{"enabled":true,"configured":true,"availability_status":"live","attachments_enabled":false}"#.utf8
-        )))
-        try await eventually { viewModel.livechatStatus == .active }
+        let viewModel = try await Self.makeAgentSUT(provider: provider, attachmentsEnabled: false)
         viewModel.pendingAttachments = [Self.pending(data: "AA==")]
         viewModel.currentMessage = "here"
 
@@ -320,6 +373,7 @@ struct ChatViewModelAttachmentTests {
         await ingest.value
 
         #expect(during == false)
+        viewModel.pendingAttachments = []
         #expect(viewModel.canAttach)
     }
 
@@ -358,6 +412,25 @@ struct ChatViewModelAttachmentTests {
     }
 
     // MARK: - Fixtures
+
+    /// A view model talking to an agent, on a chatbot whose agents accept photos or refuse them.
+    private static func makeAgentSUT(
+        provider: StubChatProviding,
+        attachmentsEnabled: Bool
+    ) async throws -> ChatView.ViewModel {
+        let service = MockChatService()
+        service.livechatState = LivechatState(status: .active)
+        let viewModel = ChatView.ViewModel.forTesting(
+            provider: provider,
+            // Ends the poll loop at its first wait, so only the reads a test triggers run.
+            livechat: LivechatSession(service: service) { _ in throw CancellationError() }
+        )
+        viewModel.startLivechat(with: try LivechatFixtures.decoder.decode(LivechatConfig.self, from: Data("""
+            {"enabled":true,"configured":true,"availability_status":"live","attachments_enabled":\(attachmentsEnabled)}
+            """.utf8)))
+        try await eventually { viewModel.livechatStatus == .active }
+        return viewModel
+    }
 
     private static func makeViewModel(
         encoding result: Result<ImageAttachment.Encoded, ImageAttachment.Failure>

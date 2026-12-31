@@ -31,6 +31,10 @@
 
 ### Changed
 
+- The composer takes one photo per message to the assistant, as on Android. The assistant reads the
+  first photo of a message and ignored the others, although the composer let the visitor add up to
+  eight. A live agent still gets up to eight; photos left over when the agent leaves go to the
+  assistant one message at a time.
 - The chat tells the visitor when their reset or delete didn't go through, and confirms a delete that
   did, as on Android. A `resetConversation` that throws shows a notice above the conversation, and a
   `deleteData` that throws shows a message on the delete sheet, which stays open for another try. If
