@@ -343,14 +343,15 @@ extension ChatView {
             }
         }
 
-        /// Sends a user message (draft text and any pending attachments), to the agent while a
-        /// livechat session is active and otherwise to the assistant. Recoverable failures
+        /// Sends a user message (draft text and the pending attachments), to the agent while a
+        /// livechat session is active and otherwise to the assistant, which takes one photo per
+        /// message; any others stay in the composer. Recoverable failures
         /// (busy, retryable) bounce inline as a notice so the input stays stateless; a 401 ends
         /// the session and escapes as ``SessionEnded`` for the view to alert on.
         func send() async throws(SessionEnded) {
             if self.notice?.edge == .bottom { self.dismissNotice() }
             let text = self.currentMessage
-            let attachments = self.pendingAttachments
+            let (attachments, kept) = self.splitPendingAttachments()
             let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
             guard let provider = self.provider, hasText || !attachments.isEmpty else { return }
@@ -367,7 +368,7 @@ extension ChatView {
             defer { self.isSending = false }
 
             self.currentMessage = ""
-            self.pendingAttachments = []
+            self.pendingAttachments = kept
 
             do {
                 await self.livechat.endTyping()
