@@ -74,9 +74,12 @@ product being viewed, the category being browsed, the order being queried.
 contextProvider: { await currentScreen.assistantContext }  // "PDP · Rieker Men's shoes 13510-00 black"
 ```
 
-The same value picks the banners your shop shows above the conversation: it is sent when the chat opens,
-and a banner limited to some pages in the Diverge dashboard shows when its URL pattern is part of the
-value. Include the page's path or address if you use such banners.
+The same value picks the banners your shop shows above the conversation, when it is the page's path
+(`/sale/shoes`) or web address and nothing else. It is then also sent, as part of a URL, each time the
+chat opens, and a banner limited to some pages in the Diverge dashboard shows when its URL pattern is
+part of it. Return the full web address if your banners link to a path, such as `/sale`: the backend
+completes the link with it. Any other text goes only with the visitor's messages, and the chat then
+shows the banners set for every page.
 
 **`onOpenLink`** — links inside a reply or a banner, and agent file attachments. Left `nil`, the SDK falls back to
 the system action: the URL opens in the browser and the user leaves your app. Set it to keep them

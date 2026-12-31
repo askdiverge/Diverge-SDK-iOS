@@ -68,23 +68,21 @@ struct BannerCard: View {
 
 extension BannerCard {
 
-    /// A banner's colors. A missing one takes the chatbot's accent, or the color drawn on it. When
-    /// either is set but doesn't parse, both do, so the text is never drawn on a fill it wasn't
-    /// chosen for.
+    /// A banner's colors. A missing fill is the chatbot's accent and a missing text color is white,
+    /// as on the web. When either is set but doesn't parse, both fall back, so the text is never
+    /// drawn on a fill it wasn't chosen for.
     struct Colors: Equatable {
         let fill: Color
         let foreground: Color
 
         init(banner: ChatBanner, theme: ChatAppearance.Theme) {
-            let accent = theme.accent
-            let onAccent = theme.sendIcon ?? theme.accentForeground
-            if let fill = Self.color(banner.backgroundColor, fallback: accent),
-               let foreground = Self.color(banner.textColor, fallback: onAccent) {
+            if let fill = Self.color(banner.backgroundColor, fallback: theme.accent),
+               let foreground = Self.color(banner.textColor, fallback: .white) {
                 self.fill = fill
                 self.foreground = foreground
             } else {
-                self.fill = accent
-                self.foreground = onAccent
+                self.fill = theme.accent
+                self.foreground = .white
             }
         }
 

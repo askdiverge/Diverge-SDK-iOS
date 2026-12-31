@@ -27,8 +27,18 @@ struct ChatServiceBannersTests {
         #expect(request.header(ChatService.sdkPlatformHeader) == "ios")
     }
 
-    @Test("no page, or a blank one, sends no query item", arguments: [nil, "  "])
-    func omitsBlankPage(page: String?) async throws {
+    @Test("a path from the root goes out as it is")
+    func sendsPath() async throws {
+        let (sut, script) = ChatServiceFixtures.makeSUT(responses: [.init(body: Data(#"{"banners":[]}"#.utf8))])
+
+        _ = try await sut.fetchBanners(page: "/sale/shoes")
+
+        #expect(script.requests.first?.url?.query() == "url=/sale/shoes")
+    }
+
+    @Test("context that is not a page's address stays out of the URL",
+          arguments: [nil, "  ", "Order 1042, Jane Doe", "/sale for Jane", "order-1042", "app://sale"])
+    func omitsOtherContext(page: String?) async throws {
         let (sut, script) = ChatServiceFixtures.makeSUT(responses: [.init(body: Data(#"{"banners":[]}"#.utf8))])
 
         _ = try await sut.fetchBanners(page: page)

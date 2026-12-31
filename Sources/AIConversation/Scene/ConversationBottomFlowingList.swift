@@ -108,6 +108,13 @@ private extension ConversationBottomFlowingList {
         } action: { _, away in
             if self.isScrolledAway != away { self.isScrolledAway = away }
         }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { old, height in
+            // Something above the list took room, as when the banners arrive after opening, so a
+            // list resting on its newest turn brings that turn back into view. The keyboard for the
+            // composer is followed by the scroll its focus starts.
+            guard height < old, !self.isInputFocused, !self.isEditingForm, !self.isScrolledAway else { return }
+            self.scrollToNewest(self.snapshot.turns.last?.id, proxy: proxy, animated: true)
+        }
     }
 
 }

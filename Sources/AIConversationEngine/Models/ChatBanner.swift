@@ -14,7 +14,7 @@ package struct ChatBanner: Decodable, Sendable, Hashable {
     package let message: String
     /// `#RRGGBB` or `#RRGGBBAA`; `nil` for the chatbot's accent color.
     package let backgroundColor: String?
-    /// `#RRGGBB` or `#RRGGBBAA`; `nil` for the color drawn on the accent.
+    /// `#RRGGBB` or `#RRGGBBAA`; `nil` for white.
     package let textColor: String?
     /// The link's address as the backend sent it; ``link`` is the one to open.
     package let ctaUrl: String?

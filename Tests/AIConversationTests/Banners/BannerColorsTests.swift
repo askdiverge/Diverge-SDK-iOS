@@ -21,7 +21,7 @@ struct BannerColorsTests {
 
         let fillOnly = self.makeSUT(background: "#112233", text: nil)
         #expect(fillOnly.fill == Color(hex: "#112233"))
-        #expect(fillOnly.foreground == self.theme.accentForeground)
+        #expect(fillOnly.foreground == .white)
     }
 
     @Test("when either color doesn't parse, both fall back", arguments: [
@@ -31,7 +31,7 @@ struct BannerColorsTests {
         let sut = self.makeSUT(background: background, text: text)
 
         #expect(sut.fill == self.theme.accent)
-        #expect(sut.foreground == self.theme.accentForeground)
+        #expect(sut.foreground == .white)
     }
 
     private func makeSUT(background: String?, text: String?) -> BannerCard.Colors {
