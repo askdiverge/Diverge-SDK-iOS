@@ -8,9 +8,12 @@ import AIConversationEngine
 
 public extension AIChat {
 
-    /// A part of the chat the host switches on or off with ``Configuration``'s `features`. The
-    /// chat requests the features it is configured with from the backend, which then offers the
-    /// visitor only those the chatbot also has switched on in the Diverge dashboard.
+    /// A part of the chat the host switches on or off with ``Configuration``'s `features`.
+    ///
+    /// The chat requests product recommendations, contact forms and livechat from the backend,
+    /// which then offers the visitor only those the chatbot also has switched on in the Diverge
+    /// dashboard. The others are the SDK's own: without one, the chat shows nothing of it and makes
+    /// none of its calls.
     enum Feature: Sendable, Hashable, CaseIterable {
         /// Conversational search with product cards in the assistant's replies.
         case productRecommendations
@@ -19,17 +22,29 @@ public extension AIChat {
         /// The handover to a human agent and the livechat session that follows, with its
         /// waiting-room form and the header's livechat control.
         case livechat
+        /// Adding photos: the composer's attach control and, with ``contactForms``, the photo fields
+        /// in forms and the assistant's requests for a photo.
+        case photos
+        /// The question on close how the conversation went. It also needs the host's `onClose`. The
+        /// rating of a livechat session belongs to ``livechat``.
+        case conversationRating
+        /// The shop's banners above the conversation.
+        case banners
+        /// The privacy sheet's row that downloads the data stored about the visitor.
+        case dataDownload
     }
 }
 
 extension AIChat.Feature {
 
-    /// The client profile this feature's responses belong to.
-    var shownProfile: ClientProfile {
+    /// The client profile this feature's responses belong to; `nil` for a feature the assistant's
+    /// replies carry nothing of.
+    var shownProfile: ClientProfile? {
         switch self {
         case .productRecommendations: .productRecommendation
         case .contactForms: .contactForms
         case .livechat: .livechat
+        case .photos, .conversationRating, .banners, .dataDownload: nil
         }
     }
 }

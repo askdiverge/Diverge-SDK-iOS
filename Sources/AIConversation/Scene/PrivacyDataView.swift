@@ -13,7 +13,8 @@ struct PrivacyDataView: View {
     @Environment(\.appearance) private var appearance
 
     let onPrivacy: () -> Void
-    let onExport: () -> Void
+    /// Downloads the visitor's data; `nil` leaves the row out.
+    let onExport: (() -> Void)?
     let onDelete: () -> Void
     /// How the last data download ended, told under its row.
     let exportOutcome: DataExportController.Outcome?
@@ -36,7 +37,9 @@ struct PrivacyDataView: View {
                 .padding(.horizontal, self.spacing.units(2))
                 .padding(.top, self.spacing.units(6))
             self.privacyRow
-            self.exportRow
+            if let onExport {
+                self.exportRow(action: onExport)
+            }
             if let exportOutcome {
                 self.exportNotice(for: exportOutcome)
             }
@@ -56,13 +59,13 @@ struct PrivacyDataView: View {
         )
     }
 
-    private var exportRow: some View {
+    private func exportRow(action: @escaping () -> Void) -> some View {
         self.row(
             icon: ChatAppearance.Symbol.download,
             title: L10n.privacyExportEntry.string,
             tint: self.theme.primaryText,
             accessory: ChatAppearance.Symbol.disclosure,
-            action: self.onExport
+            action: action
         )
     }
 
