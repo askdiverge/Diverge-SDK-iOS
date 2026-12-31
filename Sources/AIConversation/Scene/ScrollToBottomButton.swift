@@ -17,7 +17,11 @@ struct ScrollToBottomButton: View {
     let action: () -> Void
 
     var body: some View {
-        IconButton(icon: ChatAppearance.Symbol.scrollToBottom, action: self.action)
+        IconButton(
+            icon: ChatAppearance.Symbol.scrollToBottom,
+            label: L10n.chatScrollToBottom.string,
+            action: self.action
+        )
             .modifier(ThinkingBorderEffect(isActive: self.isStreaming, shape: Circle()))
             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
             .padding(.bottom, self.appearance.spacing.units(2))
