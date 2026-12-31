@@ -201,8 +201,25 @@ struct ChatViewModelAttachmentTests {
         #expect(viewModel.pendingAttachments == [bounced, picked])
     }
 
-    @Test("a failed send at the photo limit keeps every photo, and one picked while it was in flight")
-    func restoreAtLimitKeepsEveryPhoto() async throws {
+    @Test("a failed send to an agent brings every photo back, ahead of one picked while it was in flight")
+    func failedAgentSendRestoresEveryPhoto() async throws {
+        let provider = StubChatProviding(
+            livechatSendFailure: .retry(popped: .init(text: "", attachments: []), body: nil)
+        )
+        let viewModel = try await Self.makeAgentSUT(provider: provider, attachmentsEnabled: true)
+        let sent = (0..<ChatView.ViewModel.maxPendingAttachments).map { Self.pending(data: "A\($0)==") }
+        let picked = Self.pending(data: "BB==")
+        viewModel.pendingAttachments = sent
+        provider.whileSendingLivechat = { viewModel.pendingAttachments.append(picked) }
+
+        try await viewModel.send()
+
+        #expect(provider.lastLivechatAttachments == sent.map(\.attachment))
+        #expect(viewModel.pendingAttachments == sent + [picked])
+    }
+
+    @Test("a failed send puts its photo back ahead of those left over and one picked while it was in flight")
+    func failedSendRestoresAheadOfLeftovers() async throws {
         let provider = StubChatProviding(sendFailure: .busy(.streaming))
         let viewModel = ChatView.ViewModel.forTesting(provider: provider)
         let sent = (0..<ChatView.ViewModel.maxPendingAttachments).map { Self.pending(data: "A\($0)==") }

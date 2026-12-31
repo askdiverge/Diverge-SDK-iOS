@@ -50,6 +50,12 @@ extension ChatView.ViewModel {
         return true
     }
 
+    /// Whether the composer holds text or a photo to send.
+    var hasDraft: Bool {
+        !self.pendingAttachments.isEmpty
+            || !self.currentMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// The composer's photos split into those the next message carries and those that stay for the
     /// one after it: a draft made for an agent can hold more photos than the assistant takes.
     func splitPendingAttachments() -> (sent: [PendingAttachment], kept: [PendingAttachment]) {

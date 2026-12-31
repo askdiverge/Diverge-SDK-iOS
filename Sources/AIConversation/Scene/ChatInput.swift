@@ -108,8 +108,8 @@ struct ChatInput: View {
         .accessibilityLabel(self.leadingLabel)
     }
 
-    /// Opens the shared photo picker on ``ChatView``. Disabled by the shared `canAttach` rule
-    /// (encoding or streaming); the encoding spinner replaces the glyph while a pick is prepared.
+    /// Opens the shared photo picker on ``ChatView``. Disabled by the shared `canAttach` rule; the
+    /// encoding spinner replaces the glyph while a pick is prepared.
     private var attachButton: some View {
         Button(action: self.onAttach) {
             if self.isEncodingAttachment {
