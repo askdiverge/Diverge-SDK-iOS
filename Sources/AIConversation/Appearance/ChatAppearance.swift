@@ -15,7 +15,8 @@ struct ChatAppearance {
     let theme: Theme
     let spacing = Spacing()
 
-    /// The registered custom font family; nil falls the chat back to the system font.
+    /// The host's font family or the chatbot's registered one; nil falls the chat back to the
+    /// system font.
     let fontFamily: String?
 
     struct Theme {
