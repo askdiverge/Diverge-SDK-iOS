@@ -39,9 +39,9 @@ struct ChatViewModelSendTests {
         let shownAgain = ContinuousClock.now
         viewModel.present(notice)
 
-        // Measured rather than checked at a set moment: a slow machine only makes the time longer.
         #expect(viewModel.notice == notice)
         try await eventually { viewModel.notice == nil }
+        // A slow machine can only lengthen the measured time.
         #expect(shownAgain.duration(to: .now) >= fullTime)
     }
 
