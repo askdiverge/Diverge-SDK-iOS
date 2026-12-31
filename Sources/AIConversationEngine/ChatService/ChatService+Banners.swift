@@ -38,8 +38,9 @@ extension ChatService {
         return components.url(relativeTo: base)?.absoluteURL ?? base
     }
 
-    /// `context` when it is a path from the root (`/sale/shoes`) or an absolute http(s) address.
-    private static func pageAddress(in context: String?) -> String? {
+    /// The host's page context when it is a path from the root (`/sale/shoes`) or an absolute http(s) address; `nil`
+    /// for any other text.
+    package static func pageAddress(in context: String?) -> String? {
         guard
             let address = context?.trimmingCharacters(in: .whitespacesAndNewlines),
             !address.contains(where: \.isWhitespace)

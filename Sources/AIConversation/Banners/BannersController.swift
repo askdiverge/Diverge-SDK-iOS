@@ -43,7 +43,8 @@ final class BannersController {
     func load() {
         self.loading?.cancel()
         self.loading = Task { [weak self, pageContext = self.pageContext, fetchBanners = self.fetchBanners] in
-            let page = await pageContext()
+            // Two pages the host describes in words get the same banners, so they count as one.
+            let page = ChatService.pageAddress(in: await pageContext())
             guard !Task.isCancelled else { return }
             self?.move(to: page)
             // Banners are decoration: a failed load, a 401 included, leaves them as they are.

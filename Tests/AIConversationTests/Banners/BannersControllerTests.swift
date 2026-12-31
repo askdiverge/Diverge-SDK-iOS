@@ -68,6 +68,33 @@ struct BannersControllerTests {
         try await eventually { sut.visible.map(\.id) == ["/shoes"] }
     }
 
+    @Test("a move between pages the host describes in words keeps the banners up")
+    func describedPagesCountAsOne() async throws {
+        let page = Recorder<String>()
+        let requested = Recorder<String?>()
+        let gate = AsyncGate()
+        page.record("PDP · Shoes A")
+        let sut = BannersController(
+            dismissed: DismissedBanners(),
+            pageContext: { page.values.last },
+            fetchBanners: { page in
+                requested.record(page)
+                if requested.count > 1 { await gate.wait() }
+                return [Self.banner("1")]
+            }
+        )
+        sut.load()
+        try await eventually { sut.visible.count == 1 }
+
+        page.record("PDP · Shoes B")
+        sut.load()
+        try await eventually { requested.count == 2 }
+
+        #expect(sut.visible.map(\.id) == ["1"])
+        #expect(requested.values == [nil, nil])
+        await gate.open()
+    }
+
     @Test("a dismissed banner stays away for the next chat, until its content changes")
     func dismissalOutlivesChat() async throws {
         let dismissed = DismissedBanners()

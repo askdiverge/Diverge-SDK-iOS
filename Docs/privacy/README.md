@@ -17,7 +17,8 @@ The shipped Privacy Manifest [`Sources/AIConversation/PrivacyInfo.xcprivacy`](..
 - Collected data types, each linked to the user, not used for tracking, for app functionality:
   - `OtherUserContent` — typed messages and the optional context string are sent to the assistant
     backend to generate replies; a context string that is a page's path or web address is also sent
-    in the URL of the banner request when the chat opens
+    in the URL of the banner request when the chat opens or comes back on
+    screen
   - `Name`, `EmailAddress`, `PhoneNumber` — what the user enters in contact, support-ticket and
     custom forms
   - `CustomerSupport` — the support request a support ticket carries

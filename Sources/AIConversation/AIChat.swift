@@ -304,10 +304,11 @@ public extension AIChat {
         ///     their data was deleted when your backend cannot confirm it.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
         ///   - contextProvider: The page or screen the visitor is on, resolved for each message, and
-        ///     when the chat opens to pick the shop's banners for it: a path or web address is then
-        ///     sent as part of a URL, any other text is not. `nil` → no context sent. Intended for
-        ///     non-identifying context (SKU, category, screen name); it is forwarded verbatim to the backend, so the host must not pass PII through
-        ///     it and owns the privacy declaration for anything identifying it chooses to send.
+        ///     when the chat opens or comes back on screen, to pick the shop's banners for it: a
+        ///     path or web address is then sent as part of a URL, any other text is not. `nil` → no
+        ///     context sent. Intended for non-identifying context (SKU, category, screen name); it
+        ///     is forwarded verbatim to the backend, so the host must not pass PII through it and
+        ///     owns the privacy declaration for anything identifying it chooses to send.
         ///   - onOpenLink: Receives tapped in-message links and attachment downloads for the host
         ///     to route. Attachment links are signed and short-lived; opening them in-app keeps
         ///     them out of the browser's history. Absent → default OS open.
@@ -390,10 +391,11 @@ public extension AIChat {
         ///     their data was deleted when your backend cannot confirm it.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
         ///   - contextProvider: The page or screen the visitor is on, resolved for each message, and
-        ///     when the chat opens to pick the shop's banners for it: a path or web address is then
-        ///     sent as part of a URL, any other text is not. `nil` → no context sent. Intended for
-        ///     non-identifying context (SKU, category, screen name); it is forwarded verbatim to the backend, so the host must not pass PII through
-        ///     it and owns the privacy declaration for anything identifying it chooses to send.
+        ///     when the chat opens or comes back on screen, to pick the shop's banners for it: a
+        ///     path or web address is then sent as part of a URL, any other text is not. `nil` → no
+        ///     context sent. Intended for non-identifying context (SKU, category, screen name); it
+        ///     is forwarded verbatim to the backend, so the host must not pass PII through it and
+        ///     owns the privacy declaration for anything identifying it chooses to send.
         ///   - onOpenLink: Receives tapped in-message links and attachment downloads for the host
         ///     to route. Attachment links are signed and short-lived; opening them in-app keeps
         ///     them out of the browser's history. Absent → default OS open.
