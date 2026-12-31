@@ -40,6 +40,11 @@
   `tokenProvider` that resets on every call starts a new conversation each time the chat opens, and
   the visitor never sees their earlier messages.
 
+### Fixed
+
+- VoiceOver now reads the send, reset, privacy and scroll-to-bottom buttons by what they do, in the
+  chat's language, instead of the name of their icon.
+
 ## [1.1.1] - 2026-11-27
 
 ### Added
