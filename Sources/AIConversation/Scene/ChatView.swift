@@ -49,7 +49,7 @@ struct ChatView: View {
     }
 
     private var appearance: ChatAppearance {
-        self.viewModel.appearance ?? .default
+        self.viewModel.appearance
     }
 
     init(viewModel: ViewModel, navigationBarOwner: AIChat.NavigationBarOwner) {

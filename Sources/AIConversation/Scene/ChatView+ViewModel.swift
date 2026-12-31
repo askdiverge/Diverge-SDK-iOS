@@ -20,7 +20,8 @@ extension ChatView {
         }
 
         private(set) var phase: Phase = .loading
-        private(set) var appearance: ChatAppearance?
+        /// The default theme in the host's font until the config lands, the error screen included.
+        private(set) var appearance: ChatAppearance
 
         private(set) var name = ""
         private(set) var subtitle: Subtitle?
@@ -57,6 +58,8 @@ extension ChatView {
         @ObservationIgnored let attachments: AIChat.Attachments
         /// Host-configured features; the chat shows only the responses that belong to them.
         @ObservationIgnored let features: Set<AIChat.Feature>
+        /// The host's font family, drawn in place of the chatbot's.
+        @ObservationIgnored private let hostFontFamily: String?
         @ObservationIgnored let encodeAttachment: AttachmentEncoder
         @ObservationIgnored private let service: ChatService
         @ObservationIgnored let pageContext: @Sendable () async -> String?
@@ -185,6 +188,7 @@ extension ChatView {
             conversationFlow: AIChat.ConversationFlow,
             attachments: AIChat.Attachments,
             features: Set<AIChat.Feature>,
+            fontFamily: String?,
             onClose: (@MainActor () -> Void)?,
             onLivechatSessionChange: (@MainActor (AIChat.LivechatSessionInfo) -> Void)?,
             conversationRatingMode: AIChat.Rating,
@@ -201,6 +205,8 @@ extension ChatView {
             self.conversationFlow = conversationFlow
             self.attachments = attachments
             self.features = features
+            self.hostFontFamily = fontFamily
+            self.appearance = ChatAppearance(theme: .default, fontFamily: fontFamily)
             self.encodeAttachment = dependencies.encodeAttachment
             self.onClose = onClose
             self.onLivechatSessionChange = onLivechatSessionChange
@@ -274,6 +280,18 @@ extension ChatView {
             await self.bootstrap()
         }
 
+        /// The host's font family, or the chatbot's once it is downloaded and registered.
+        private func fontFamily(for config: ChatConfig) async -> String? {
+            if let hostFontFamily { return hostFontFamily }
+            let font = config.theme.font.ios
+            return await FontLoader.loadFamily(
+                url: font.assetUrl,
+                sha256: font.sha256,
+                format: font.format,
+                fetch: { [service = self.service] in try await service.fetchData($0) }
+            )
+        }
+
         /// Config → provider → snapshot stream → first history page.
         /// A config failure is surfaced on `phase` (retry re-enters here),
         /// a history failure is non-fatal.
@@ -285,13 +303,7 @@ extension ChatView {
                 self.avatar = await self.loadImage(config.display.avatar.url, maxPixelSize: 200)
                 self.logo = await self.loadImage(config.theme.header.logo.url, maxPixelSize: 600)
                     .map { HeaderLogo(image: $0, alignment: config.theme.header.alignment) }
-                let fontFamily = await FontLoader.loadFamily(
-                    url: config.theme.font.ios.assetUrl,
-                    sha256: config.theme.font.ios.sha256,
-                    format: config.theme.font.ios.format,
-                    fetch: { [service = self.service] in try await service.fetchData($0) }
-                )
-                self.appearance = ChatAppearance(config, fontFamily: fontFamily)
+                self.appearance = ChatAppearance(config, fontFamily: await self.fontFamily(for: config))
                 self.name = config.display.name
                 self.subtitle = config.display.subtitle.map { Subtitle($0) }
                 self.privacyPolicyURL = config.display.privacyPolicyUrl

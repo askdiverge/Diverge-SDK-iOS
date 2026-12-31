@@ -20,6 +20,9 @@
   (`GET /export`) and opens the system save dialog, so they keep it as a JSON file where they choose,
   as on Android. The sheet says whether it was saved, and a failed download can be tried again. The
   SDK keeps no copy, and your app has nothing to set up.
+- `fontFamily` on `AIChat.Configuration` draws the chat in a font your app has registered, by its
+  family name, as the parameter of the same name does on Android. It defaults to `nil`, which keeps
+  the font set for the chatbot in the Diverge dashboard.
 
 ### Changed
 

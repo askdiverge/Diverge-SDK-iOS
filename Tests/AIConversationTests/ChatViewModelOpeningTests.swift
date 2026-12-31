@@ -51,11 +51,60 @@ struct ChatViewModelOpeningTests {
 
         try await eventually { patcher.sent == [metadata] }
     }
+
+    @Test("the chat draws in the host's font family and does not download the chatbot's")
+    func hostFontReplacesChatbotFont() async {
+        let (viewModel, script) = Self.makeSUT(fontFamily: "Helvetica Neue")
+
+        await viewModel.start()
+
+        #expect(viewModel.phase == .ready)
+        #expect(viewModel.appearance.fontFamily == "Helvetica Neue")
+        #expect(!script.requests.contains { $0.url == Self.fontURL })
+    }
+
+    @Test("the error screen draws in the host's font family when the chat can't open")
+    func hostFontOnErrorScreen() async {
+        let (service, _) = ChatServiceFixtures.makeSUT(responses: [.init(status: 500)])
+        let viewModel = Self.makeViewModel(
+            service: service,
+            fontFamily: "Helvetica Neue",
+            dependencies: .live(service: service)
+        )
+
+        await viewModel.start()
+
+        #expect(viewModel.phase == .failed)
+        #expect(viewModel.appearance.fontFamily == "Helvetica Neue")
+    }
+
+    @Test("without a host font the chat asks for the chatbot's, and draws in the system font when it fails")
+    func chatbotFontIsTheDefault() async {
+        let (viewModel, script) = Self.makeSUT(fontFamily: nil)
+
+        await viewModel.start()
+
+        #expect(viewModel.phase == .ready)
+        #expect(viewModel.appearance.fontFamily == nil)
+        #expect(script.requests.contains { $0.url == Self.fontURL })
+    }
 }
 
 private extension ChatViewModelOpeningTests {
 
     static let greeting = ConversationSnapshot.Turn.bot([.text(AttributedString("Hi"))])
+
+    static let fontURL = URL(string: "https://example.com/font.ttf")
+
+    /// A view model whose `/config` succeeds and whose every later request fails, with the requests
+    /// it sent.
+    static func makeSUT(fontFamily: String?) -> (ChatView.ViewModel, ScriptedURLProtocol.Script) {
+        let (service, script) = ChatServiceFixtures.makeSUT(responses: [
+            .init(body: Data(Self.config.utf8)), .init(status: 500)
+        ])
+        let viewModel = Self.makeViewModel(service: service, fontFamily: fontFamily, dependencies: .live(service: service))
+        return (viewModel, script)
+    }
 
     /// A view model whose `/config` succeeds and whose every later request, history included,
     /// gets `history`. A failing `history` also fails the font fetch, which the chat opens without.
@@ -68,12 +117,27 @@ private extension ChatViewModelOpeningTests {
         let (service, _) = ChatServiceFixtures.makeSUT(responses: [.init(body: Data(Self.config.utf8)), history])
         var dependencies = ChatView.ViewModel.Dependencies.live(service: service)
         dependencies.patchSessionMetadata = patcher.patch
-        return ChatView.ViewModel(
+        return Self.makeViewModel(
+            service: service,
+            fontFamily: nil,
+            sessionMetadata: sessionMetadata,
+            dependencies: dependencies
+        )
+    }
+
+    static func makeViewModel(
+        service: ChatService,
+        fontFamily: String?,
+        sessionMetadata: SessionMetadataQueue = SessionMetadataQueue(),
+        dependencies: ChatView.ViewModel.Dependencies
+    ) -> ChatView.ViewModel {
+        ChatView.ViewModel(
             service: service,
             contextProvider: nil,
             conversationFlow: .topDown,
             attachments: .disabled,
             features: Set(AIChat.Feature.allCases),
+            fontFamily: fontFamily,
             onClose: nil,
             onLivechatSessionChange: nil,
             conversationRatingMode: .enabled,

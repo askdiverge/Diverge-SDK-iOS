@@ -150,6 +150,7 @@ public extension AIChat {
                 conversationFlow: self.configuration.conversationFlow,
                 attachments: self.configuration.attachments,
                 features: self.configuration.features,
+                fontFamily: self.configuration.fontFamily,
                 onClose: self.configuration.onClose,
                 onLivechatSessionChange: self.configuration.onLivechatSessionChange,
                 conversationRatingMode: self.configuration.rating,
@@ -251,6 +252,8 @@ public extension AIChat {
         let rating: Rating
         /// The features the chat requests and shows. Defaults to every ``Feature``.
         let features: Set<Feature>
+        /// The font family the chat draws in; `nil` for the chatbot's own font.
+        let fontFamily: String?
 
 #if os(macOS)
         /// - Parameters:
@@ -306,6 +309,10 @@ public extension AIChat {
         ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
         ///     feature is offered to the visitor when it is in this set and switched on for the
         ///     chatbot in the Diverge dashboard.
+        ///   - fontFamily: The family name of the font the chat draws in, such as the one your app
+        ///     bundles, in place of the font set for the chatbot in the Diverge dashboard, which the
+        ///     chat then does not download. The font must be registered in the app; a name the
+        ///     system does not know draws in the system font. `nil` uses the chatbot's font.
         public init(
             tokenProvider: @escaping @Sendable () async throws -> String,
             resetConversation: @escaping @Sendable () async throws -> String,
@@ -317,7 +324,8 @@ public extension AIChat {
             environment: DivergeAPI.Environment = .production,
             attachments: Attachments = .photoLibrary,
             rating: Rating = .enabled,
-            features: Set<Feature> = Set(Feature.allCases)
+            features: Set<Feature> = Set(Feature.allCases),
+            fontFamily: String? = nil
         ) {
             self.tokenProvider = tokenProvider
             self.resetConversation = resetConversation
@@ -331,6 +339,7 @@ public extension AIChat {
             self.attachments = attachments
             self.rating = rating
             self.features = features
+            self.fontFamily = fontFamily
         }
 #else
         /// - Parameters:
@@ -387,6 +396,10 @@ public extension AIChat {
         ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
         ///     feature is offered to the visitor when it is in this set and switched on for the
         ///     chatbot in the Diverge dashboard.
+        ///   - fontFamily: The family name of the font the chat draws in, such as the one your app
+        ///     bundles, in place of the font set for the chatbot in the Diverge dashboard, which the
+        ///     chat then does not download. The font must be registered in the app; a name the
+        ///     system does not know draws in the system font. `nil` uses the chatbot's font.
         public init(
             tokenProvider: @escaping @Sendable () async throws -> String,
             resetConversation: @escaping @Sendable () async throws -> String,
@@ -399,7 +412,8 @@ public extension AIChat {
             environment: DivergeAPI.Environment = .production,
             attachments: Attachments = .photoLibrary,
             rating: Rating = .enabled,
-            features: Set<Feature> = Set(Feature.allCases)
+            features: Set<Feature> = Set(Feature.allCases),
+            fontFamily: String? = nil
         ) {
             self.tokenProvider = tokenProvider
             self.resetConversation = resetConversation
@@ -413,6 +427,7 @@ public extension AIChat {
             self.attachments = attachments
             self.rating = rating
             self.features = features
+            self.fontFamily = fontFamily
         }
 #endif
     }
