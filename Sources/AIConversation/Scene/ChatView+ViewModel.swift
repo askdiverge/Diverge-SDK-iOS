@@ -75,6 +75,8 @@ extension ChatView {
         @ObservationIgnored let conversationRating: ConversationRatingController
         /// Downloads the visitor's data for the privacy sheet, which saves it where they choose.
         @ObservationIgnored let dataExport: DataExportController
+        /// The shop's banners above the conversation.
+        @ObservationIgnored let banners: BannersController
         /// Whether conversation close should present `/rate`.
         @ObservationIgnored private let conversationRatingMode: AIChat.Rating
         /// The host's `onClose` hook, called once the visitor has closed the chat.
@@ -194,6 +196,7 @@ extension ChatView {
             conversationRatingMode: AIChat.Rating,
             ratingSession: RatingSession,
             liveCards: LiveCards,
+            dismissedBanners: DismissedBanners,
             sessionMetadata: SessionMetadataQueue,
             dependencies: Dependencies
         ) {
@@ -219,6 +222,11 @@ extension ChatView {
                 submitRating: dependencies.rateConversation
             )
             self.dataExport = DataExportController(fetchExport: dependencies.exportData)
+            self.banners = BannersController(
+                dismissed: dismissedBanners,
+                pageContext: self.pageContext,
+                fetchBanners: dependencies.fetchBanners
+            )
             self.livechat = dependencies.livechat
             self.waitingForm = WaitingFormController(
                 fetchForm: dependencies.fetchForm,
@@ -338,6 +346,7 @@ extension ChatView {
                 self.bindSessionMetadata()
                 self.waitingForm.configure(formId: config.livechatWaitingFormId)
                 self.startLivechat(with: config.livechat)
+                self.banners.load()
                 self.phase = .ready
 
             } catch {

@@ -74,7 +74,14 @@ product being viewed, the category being browsed, the order being queried.
 contextProvider: { await currentScreen.assistantContext }  // "PDP · Rieker Men's shoes 13510-00 black"
 ```
 
-**`onOpenLink`** — links inside a reply, and agent file attachments. Left `nil`, the SDK falls back to
+The same value picks the banners your shop shows above the conversation, when it is the page's path
+(`/sale/shoes`) or web address and nothing else. It is then also sent, as part of a URL, each time the
+chat opens or comes back on screen, and a banner limited to some pages in the Diverge dashboard shows
+when its URL pattern is part of it. Return the full web address if your banners link to a path, such
+as `/sale`: the backend completes the link with it. Any other text goes only with the visitor's
+messages and a request for a live agent, and the chat then shows the banners set for every page.
+
+**`onOpenLink`** — links inside a reply or a banner, and agent file attachments. Left `nil`, the SDK falls back to
 the system action: the URL opens in the browser and the user leaves your app. Set it to keep them
 in-app and route the URL through your own deep-link handling. Attachment links carry a short-lived
 download token; opening them in-app (Quick Look, `SFSafariViewController`) keeps the token out of the

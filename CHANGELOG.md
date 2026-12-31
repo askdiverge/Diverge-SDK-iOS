@@ -20,6 +20,13 @@
   (`GET /export`) and opens the system save dialog, so they keep it as a JSON file where they choose,
   as on Android. The sheet says whether it was saved, and a failed download can be tried again. The
   SDK keeps no copy, and your app has nothing to set up.
+- In-chat banners: the banners set for the chatbot in the Diverge dashboard show above the
+  conversation, as on Android. When `contextProvider` returns a page's path or web address, those set
+  for that page show too; any other text it returns is not sent for banners. They take at most a
+  quarter of the conversation's height and scroll beyond it. Their links open through `onOpenLink`,
+  and one the visitor hides stays hidden until the shop changes it, the visitor changes
+  (`invalidateSession()`) or the app starts again. Banners come from a new Diverge API; until
+  Diverge switches it on, no banner shows and the chat works as before.
 - `fontFamily` on `AIChat.Configuration` draws the chat in a font your app has registered, by its
   family name, as the parameter of the same name does on Android. It defaults to `nil`, which keeps
   the font set for the chatbot in the Diverge dashboard.

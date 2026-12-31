@@ -33,7 +33,7 @@ struct ConversationTopFlowingList<Content: View, Header: View>: View {
     /// The live user turn lifted on the last send and the bot answer flowing beneath it. `nil`
     /// before the first send - loaded history gets no buffer.
     @State private var exchange: Exchange?
-    /// Largest (keyboard-down) visible viewport; the buffer is sized against it so it stays keyboard-independent.
+    /// Visible viewport with the keyboard down; the buffer is sized against it so it stays keyboard-independent.
     @State private var viewportHeight: CGFloat = 0
     /// How much of the buffer the reader has scrolled away (consumed).
     @State private var reclaimed: CGFloat = 0
@@ -193,7 +193,11 @@ private extension ConversationTopFlowingList {
             if self.isScrolledAway != away { self.isScrolledAway = away }
         }
         .onScrollGeometryChange(for: CGFloat.self) { self.visibleViewport($0) } action: { old, height in
-            if height > self.viewportHeight { self.viewportHeight = height }
+            // The keyboard shrinks the viewport for a while; a banner strip above the list takes its
+            // height for as long as it shows.
+            if height > self.viewportHeight || (!self.isInputFocused && !self.isEditingForm) {
+                self.viewportHeight = height
+            }
             // The list's insets grew over its end, as when the waiting-room card appears or the
             // insets are first reported after opening, so a list resting on its newest turn
             // brings that turn back into view. The keyboard for the composer is followed by the
