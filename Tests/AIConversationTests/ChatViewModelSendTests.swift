@@ -30,16 +30,19 @@ struct ChatViewModelSendTests {
     @Test("a notice shown again after being dismissed stays for its full time")
     func noticeShownAgainLastsItsFullTime() async throws {
         let viewModel = ChatView.ViewModel.forTesting(provider: StubChatProviding())
-        let notice = Notice(edge: .top, message: "hi", autoDismiss: .milliseconds(500))
+        let fullTime = Duration.milliseconds(500)
+        let notice = Notice(edge: .top, message: "hi", autoDismiss: fullTime)
 
         viewModel.present(notice)
         try await Task.sleep(for: .milliseconds(300))
         viewModel.dismissNotice()
+        let shownAgain = ContinuousClock.now
         viewModel.present(notice)
-        try await Task.sleep(for: .milliseconds(300))
 
         #expect(viewModel.notice == notice)
         try await eventually { viewModel.notice == nil }
+        // A slow machine can only lengthen the measured time.
+        #expect(shownAgain.duration(to: .now) >= fullTime)
     }
 
     @Test("a send the session expired under goes back in the composer")
