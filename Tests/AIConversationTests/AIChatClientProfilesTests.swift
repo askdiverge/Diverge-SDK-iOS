@@ -11,6 +11,7 @@ import AIConversationEngine
 /// No server is involved: `RecordingURLProtocol` intercepts at the `URLProtocol` layer and
 /// replays a scripted response, so these tests read the headers the chat's service sends.
 @Suite("AIChat — client profiles")
+@MainActor
 struct AIChatClientProfilesTests {
 
     @Test("by default a chat requests product recommendation and customer service")
@@ -110,6 +111,6 @@ struct AIChatClientProfilesTests {
             )
         }
 
-        return (AIChat.makeService(for: configuration, session: session), recorder)
+        return (AIChat.makeService(for: configuration, visitorSession: VisitorSession(), session: session), recorder)
     }
 }
