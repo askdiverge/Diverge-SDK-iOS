@@ -13,7 +13,10 @@ struct PrivacyDataView: View {
     @Environment(\.appearance) private var appearance
 
     let onPrivacy: () -> Void
+    let onExport: () -> Void
     let onDelete: () -> Void
+    /// How the last data download ended, told under its row.
+    let exportOutcome: DataExportController.Outcome?
 
     private var theme: ChatAppearance.Theme {
         self.appearance.theme
@@ -33,6 +36,10 @@ struct PrivacyDataView: View {
                 .padding(.horizontal, self.spacing.units(2))
                 .padding(.top, self.spacing.units(6))
             self.privacyRow
+            self.exportRow
+            if let exportOutcome {
+                self.exportNotice(for: exportOutcome)
+            }
             self.deleteRow
         }
         .frame(maxWidth: .infinity)
@@ -47,6 +54,31 @@ struct PrivacyDataView: View {
             accessory: ChatAppearance.Symbol.externalLink,
             action: self.onPrivacy
         )
+    }
+
+    private var exportRow: some View {
+        self.row(
+            icon: ChatAppearance.Symbol.download,
+            title: L10n.privacyExportEntry.string,
+            tint: self.theme.primaryText,
+            accessory: ChatAppearance.Symbol.disclosure,
+            action: self.onExport
+        )
+    }
+
+    private func exportNotice(for outcome: DataExportController.Outcome) -> some View {
+        let message = switch outcome {
+        case .saved: L10n.privacyExportSaved.string
+        case .failed: L10n.privacyExportFailed.string
+        }
+        return Text(message)
+            .font(self.appearance.font(size: 13))
+            .foregroundStyle(outcome == .saved ? self.theme.primaryText : self.theme.destructive)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, self.spacing.units(6))
+            .padding(.bottom, self.spacing.units(2))
+            .onAppear { AccessibilityNotification.Announcement(message).post() }
     }
 
     private var deleteRow: some View {

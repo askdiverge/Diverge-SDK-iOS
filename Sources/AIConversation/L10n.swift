@@ -70,6 +70,9 @@ enum L10n {
 
     static let privacyTitle = string("privacy.title")
     static let privacyPolicy = string("privacy.policy")
+    static let privacyExportEntry = string("privacy.exportEntry")
+    static let privacyExportSaved = string("privacy.exportSaved")
+    static let privacyExportFailed = string("privacy.exportFailed")
     static let privacyDeleteEntry = string("privacy.deleteEntry")
 
     static let deleteTitle = string("delete.title")

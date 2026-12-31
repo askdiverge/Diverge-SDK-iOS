@@ -16,6 +16,10 @@
   chat requests only those features from the backend. Without `.contactForms` it shows none of the
   assistant's forms or photo requests; without `.livechat`, no handover card, livechat control or
   waiting-room form.
+- Download my data: the privacy sheet gains a row that downloads everything stored about the visitor
+  (`GET /export`) and opens the system save dialog, so they keep it as a JSON file where they choose,
+  as on Android. The sheet says whether it was saved, and a failed download can be tried again. The
+  SDK keeps no copy, and your app has nothing to set up.
 
 ### Changed
 

@@ -7,6 +7,11 @@ Photos reach it only when the user picks one in SwiftUI's `PhotosPicker`, which 
 and hands over just the chosen image; the SDK never reads the photo library itself. Hosts turn this
 off with `attachments: .disabled`.
 
+The privacy sheet lets the visitor download the data stored about them. While the system save dialog
+is open the export is a file in the app's temporary directory; saving moves it to the place they
+chose, and closing the dialog deletes it. If the app is killed with the dialog open, the file stays
+until the chat is used again or iOS clears the temporary directory.
+
 The shipped Privacy Manifest [`Sources/AIConversation/PrivacyInfo.xcprivacy`](../../Sources/AIConversation/PrivacyInfo.xcprivacy) declares:
 
 - `NSPrivacyTracking` = `false`

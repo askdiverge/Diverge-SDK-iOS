@@ -132,6 +132,8 @@ private extension ChatView {
                             self.openURL(url)
                         }
                     },
+                    dataExport: self.viewModel.dataExport,
+                    onSessionExpired: { Task { await self.viewModel.endExpiredSession() } },
                     canDeleteData: self.viewModel.canDeleteData,
                     onDeleteData: { try await self.viewModel.delete() }
                 )
