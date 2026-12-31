@@ -83,6 +83,18 @@ struct DataExportControllerTests {
         #expect(sut.file == nil)
     }
 
+    @Test("the export goes with a chat the host closes while the dialog is up")
+    func leavesNoFileWithChat() async throws {
+        var sut: DataExportController? = Self.makeSUT { Self.export }
+        try await sut?.fetch()
+        let file = try #require(sut?.file)
+        #expect(FileManager.default.fileExists(atPath: file.path()))
+
+        sut = nil
+
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+    }
+
     enum DialogEnd: CaseIterable {
         case failed, cancelled, sheetClosed
     }

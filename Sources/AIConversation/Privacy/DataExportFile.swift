@@ -12,11 +12,24 @@ struct DataExportFile {
     /// The name the save dialog suggests; the visitor can change it.
     static let suggestedName = "diverge-export.json"
 
-    /// Holds this file alone, so removing it leaves nothing behind.
+    private static let folder = "ai.askdiverge.export"
+
+    /// Deletes, once per launch, what an app killed with the save dialog open left behind.
+    private static let removedLeftovers: Void = {
+        // Usually there is nothing to delete.
+        try? FileManager.default.removeItem(
+            at: FileManager.default.temporaryDirectory.appending(path: Self.folder, directoryHint: .isDirectory)
+        )
+    }()
+
+    /// This chat's own, so removing it leaves nothing behind and another chat's file alone.
     private let directory: URL
 
     init(temporaryDirectory: URL = FileManager.default.temporaryDirectory) {
-        self.directory = temporaryDirectory.appending(path: "ai.askdiverge.export", directoryHint: .isDirectory)
+        _ = Self.removedLeftovers
+        self.directory = temporaryDirectory
+            .appending(path: Self.folder, directoryHint: .isDirectory)
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
     }
 
     /// Writes the JSON the backend sent, unchanged, and returns where.

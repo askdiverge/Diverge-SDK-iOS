@@ -35,6 +35,12 @@ final class DataExportController {
         self.exportFile = exportFile
     }
 
+    /// The host can take the chat off screen with the dialog or the download still up, and then
+    /// nothing else deletes the file.
+    deinit {
+        self.exportFile.remove()
+    }
+
     /// Downloads the export and opens the save dialog. A failure shows on the sheet, where the
     /// visitor can try again; a 401 escapes as ``ChatView/SessionEnded``, also when the sheet closed
     /// first, because the session is over either way. A download cancelled with its task changes
