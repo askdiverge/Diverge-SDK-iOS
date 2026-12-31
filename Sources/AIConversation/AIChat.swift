@@ -282,7 +282,8 @@ public extension AIChat {
         ///     accepts it, and the next `tokenProvider` call mints a new visitor. If there is no
         ///     stored token because this hook or a `visitor.data.deleted` event already removed it,
         ///     the data is deleted: return. Throw in every other case, so the visitor is not told
-        ///     their data was deleted when your backend cannot confirm it.
+        ///     their data was deleted when your backend cannot confirm it. The delete sheet stays
+        ///     open until this returns or throws, so give its requests a timeout.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
         ///   - contextProvider: Per-message page/screen context, resolved at send time.
         ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
@@ -361,7 +362,8 @@ public extension AIChat {
         ///     accepts it, and the next `tokenProvider` call mints a new visitor. If there is no
         ///     stored token because this hook or a `visitor.data.deleted` event already removed it,
         ///     the data is deleted: return. Throw in every other case, so the visitor is not told
-        ///     their data was deleted when your backend cannot confirm it.
+        ///     their data was deleted when your backend cannot confirm it. The delete sheet stays
+        ///     open until this returns or throws, so give its requests a timeout.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
         ///   - contextProvider: Per-message page/screen context, resolved at send time.
         ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen

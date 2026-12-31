@@ -37,6 +37,8 @@ enum L10n {
     static let noticeBusy = string("notice.busy")
     static let noticeHistoryLoadFailed = string("notice.historyLoadFailed")
     static let noticeSendFailed = string("notice.sendFailed")
+    static let noticeResetFailed = string("notice.resetFailed")
+    static let noticeDataDeleted = string("notice.dataDeleted")
     static let noticeLivechatEnded = string("notice.livechatEnded")
 
     static let formContactTitle = string("form.contactTitle")
@@ -79,6 +81,7 @@ enum L10n {
     static let deleteMessage = string("delete.message")
     static let deleteConfirmation = string("delete.confirmation")
     static let deleteValidation = string("delete.validation")
+    static let deleteFailed = string("delete.failed")
     static let deleteCancel = string("delete.cancel")
     static let deleteConfirm = string("delete.confirm")
 

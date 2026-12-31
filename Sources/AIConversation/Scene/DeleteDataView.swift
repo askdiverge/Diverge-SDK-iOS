@@ -16,6 +16,8 @@ struct DeleteDataView: View {
     /// Whether the delete can run now. It waits while a reply, a reset or a history page is in
     /// flight, which would refuse it before the host heard of it.
     let canConfirm: Bool
+    /// The last delete didn't go through, and the visitor's data is still there.
+    let hasFailed: Bool
     let onConfirm: () -> Void
 
     @State private var isChecked = false
@@ -75,6 +77,11 @@ struct DeleteDataView: View {
                 Text(L10n.deleteValidation)
                     .font(self.appearance.font(size: 11))
                     .foregroundStyle(self.theme.destructive)
+            } else if self.hasFailed {
+                Text(L10n.deleteFailed)
+                    .font(self.appearance.font(size: 11))
+                    .foregroundStyle(self.theme.destructive)
+                    .onAppear { AccessibilityNotification.Announcement(L10n.deleteFailed.string).post() }
             }
         }
         .foregroundStyle(self.theme.primaryText)

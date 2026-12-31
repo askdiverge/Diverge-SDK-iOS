@@ -554,13 +554,14 @@ extension ChatView {
 
         /// Resets the conversation. An open livechat session is closed first, because nobody could
         /// close it once the visitor is replaced; the view asks the visitor to confirm that. A reset
-        /// during a send or a history load does nothing, and a rotation that fails after a close
-        /// leaves the conversation in place with a notice.
+        /// during a send or a history load does nothing, and a rotation that fails leaves the
+        /// conversation in place with a notice.
         func reset() async {
             guard !self.isLivechatBusy, !self.isSending, !self.isResetting, !self.isLoadingHistory else { return }
             self.isResetting = true
             defer { self.isResetting = false }
-            let closesSession = self.livechatStatus.isInSession
+            // So a second failure is shown and read out as a new one.
+            if self.notice?.edge == .top { self.dismissNotice() }
             guard await self.closeLivechatBeforeReset() else { return }
             await self.fenceLivechat()
             self.conversationEpoch += 1
@@ -568,11 +569,13 @@ extension ChatView {
                 try await self.provider?.reset()
             } catch {
                 // A failed reset leaves the conversation, and its form drafts, as they were. The
-                // session it closed stays closed, so the visitor hears the reset didn't happen.
+                // session it closed stays closed, and the visitor hears the reset didn't happen.
                 await self.resumeLivechat()
-                if closesSession {
-                    self.presentLivechatNotice(L10n.noticeSendFailed)
-                }
+                self.present(Notice(
+                    edge: .top,
+                    message: L10n.noticeResetFailed.string,
+                    autoDismiss: .seconds(4)
+                ))
                 return
             }
             self.dropConversationState()
@@ -580,10 +583,10 @@ extension ChatView {
         }
 
         /// Request deletion of visitor data and end the session. Rethrows so the delete sheet can act on the
-        /// hook's suspension point — success dismisses it, a failure leaves it open for the host. A
-        /// send or reset in flight would refuse it before the host heard of it, so the sheet's confirm
-        /// waits for them. Livechat snapshots are held until the delete settles, so a delete that
-        /// fails leaves the session as it was.
+        /// hook's suspension point — success dismisses it and is confirmed with a notice, a failure
+        /// stays on the sheet. A send or reset in flight would refuse it before the host heard of it,
+        /// so the sheet's confirm waits for them. Livechat snapshots are held until the delete settles,
+        /// so a delete that fails leaves the session as it was.
         func delete() async throws(DeletionFailed) {
             guard self.canDeleteData else { throw DeletionFailed() }
             self.livechatEpoch += 1
@@ -605,6 +608,12 @@ extension ChatView {
             // The text the visitor had not sent goes with the rest of their data.
             self.currentMessage = ""
             self.sessionMetadata.clear()
+            self.present(Notice(
+                edge: .top,
+                message: L10n.noticeDataDeleted.string,
+                autoDismiss: .seconds(4),
+                kind: .confirmation
+            ))
         }
 
         /// Sends the host's metadata through this chat while it is on screen with a session, and

@@ -64,6 +64,49 @@ struct ChatViewModelSendTests {
         #expect(viewModel.currentMessage.isEmpty)
     }
 
+    @Test("a delete that went through is confirmed, and one that failed shows no notice")
+    func deleteNotice() async throws {
+        let provider = StubChatProviding()
+        let viewModel = ChatView.ViewModel.forTesting(provider: provider)
+        provider.deleteError = ChatServiceError.transport(.connection(URLError(.timedOut)))
+
+        await #expect(throws: ChatView.DeletionFailed.self) {
+            try await viewModel.delete()
+        }
+        #expect(viewModel.notice == nil)
+
+        provider.deleteError = nil
+        try await viewModel.delete()
+
+        #expect(viewModel.notice?.message == L10n.noticeDataDeleted.string)
+        #expect(viewModel.notice?.kind == .confirmation)
+    }
+
+    @Test("a reset that fails says so, and one that worked shows no notice")
+    func resetNotice() async {
+        let provider = StubChatProviding()
+        let viewModel = ChatView.ViewModel.forTesting(provider: provider)
+
+        await viewModel.reset()
+        #expect(viewModel.notice == nil)
+
+        provider.resetError = ChatServiceError.transport(.connection(URLError(.timedOut)))
+        await viewModel.reset()
+
+        #expect(viewModel.notice?.message == L10n.noticeResetFailed.string)
+        #expect(viewModel.notice?.kind == .problem)
+
+        provider.resetError = nil
+        await viewModel.reset()
+
+        #expect(viewModel.notice == nil, "a new reset takes the last one's notice down")
+    }
+
+    @Test("the reset and delete copy exists in every locale")
+    func hookCopyIsLocalised() throws {
+        try StringCatalog.expectKeysInEveryLocale(["notice.resetFailed", "notice.dataDeleted", "delete.failed"])
+    }
+
     @Test("a delete that fails keeps the text the visitor had not sent")
     func failedDeleteKeepsDraft() async {
         let provider = StubChatProviding()

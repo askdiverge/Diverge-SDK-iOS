@@ -23,6 +23,11 @@
 
 ### Changed
 
+- The chat tells the visitor when their reset or delete didn't go through, and confirms a delete that
+  did, as on Android. A `resetConversation` that throws shows a notice above the conversation, and a
+  `deleteData` that throws shows a message on the delete sheet, which stays open for another try. If
+  your app shows its own message when a hook fails, the visitor now sees both. VoiceOver reads the
+  chat's notices aloud as they appear.
 - The SDK now sends the `customer-service` client profile, as the Android SDK has since 1.1.0, so
   the Diverge backend knows this build shows forms, the handover to a person and photo requests.
 - The README and the hook documentation say how each hook should use visitor auth: `tokenProvider`
