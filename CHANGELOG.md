@@ -23,6 +23,11 @@
 - `fontFamily` on `AIChat.Configuration` draws the chat in a font your app has registered, by its
   family name, as the parameter of the same name does on Android. It defaults to `nil`, which keeps
   the font set for the chatbot in the Diverge dashboard.
+- `invalidateSession()` on `AIChat` tells the chat that the visitor changed, such as after a login or
+  logout. The chat drops its token, the conversation on screen and metadata still waiting to be
+  sent, and starts again with the token `tokenProvider` returns next. On Android the
+  `sessionInvalidations()` callback and `sessionMetadata.clear()` do this. Until now a chat on screen
+  kept the visitor who had left until it was closed and a new `AIChat` was made.
 
 ### Changed
 

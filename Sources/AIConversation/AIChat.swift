@@ -56,60 +56,37 @@ public enum DivergeAPI {
 public final class AIChat {
 
     private static var sharedConfiguration: Configuration?
-    /// Instances minted from the shared configuration are one app-wide chat, so whether it has
-    /// been rated, the cards that arrived live and the identity of its view outlive each of them.
-    private static var sharedRatingSession = RatingSession()
-    private static var sharedLiveCards = LiveCards()
-    private static var sharedSessionMetadata = SessionMetadataQueue()
-    private static var sharedViewIdentity = UUID()
+    /// Instances minted from the shared configuration are one app-wide chat, so its visitor, and
+    /// what the chat remembers about them, outlives each of them.
+    private static var sharedVisitorSession = VisitorSession()
 
     private let configuration: Configuration
-    private let service: ChatService
-    let ratingSession: RatingSession
-    let liveCards: LiveCards
-    /// Metadata the host set, waiting for a session to send it to.
-    let sessionMetadata: SessionMetadataQueue
-    /// The identity of the views this chat mints, so a view a host builds from another chat in the
-    /// same place starts that chat's session.
-    private let viewIdentity: UUID
+    private let visitorSession: VisitorSession
+    /// The service of the visitor in `serviceVisitorID`. It holds their token, so another visitor
+    /// gets a new one.
+    private var visitorService: ChatService
+    private var serviceVisitorID: UUID
 
     /// Registers shared configuration for the no-argument ``init()``. Stores the config
     /// only — it neither returns nor retains an instance. Call once, typically at launch.
     public static func configure(_ configuration: Configuration) {
         Self.sharedConfiguration = configuration
-        Self.sharedRatingSession = RatingSession()
-        Self.sharedLiveCards = LiveCards()
-        Self.sharedSessionMetadata = SessionMetadataQueue()
-        Self.sharedViewIdentity = UUID()
+        Self.sharedVisitorSession = VisitorSession()
     }
 
     /// Direct initialisation — equivalent to ``configure(_:)`` followed by ``init()``, except that
     /// the chat belongs to this instance alone: whether it has been rated, and the chat a view
     /// minted from it shows.
     public convenience init(_ configuration: Configuration) {
-        self.init(
-            configuration: configuration,
-            ratingSession: RatingSession(),
-            liveCards: LiveCards(),
-            sessionMetadata: SessionMetadataQueue(),
-            viewIdentity: UUID()
-        )
+        self.init(configuration: configuration, visitorSession: VisitorSession())
     }
 
-    private init(
-        configuration: Configuration,
-        ratingSession: RatingSession,
-        liveCards: LiveCards,
-        sessionMetadata: SessionMetadataQueue,
-        viewIdentity: UUID
-    ) {
+    private init(configuration: Configuration, visitorSession: VisitorSession) {
         self.configuration = configuration
-        self.ratingSession = ratingSession
-        self.liveCards = liveCards
-        self.sessionMetadata = sessionMetadata
-        self.viewIdentity = viewIdentity
+        self.visitorSession = visitorSession
         // The  hooks wire straight to the service / token store.
-        self.service = Self.makeService(for: configuration)
+        self.visitorService = Self.makeService(for: configuration, visitorSession: visitorSession)
+        self.serviceVisitorID = visitorSession.visitor.id
     }
 
     /// Picks up the configuration registered via ``configure(_:)``. Calling this before
@@ -118,13 +95,42 @@ public final class AIChat {
         guard let configuration = Self.sharedConfiguration else {
             preconditionFailure("AIChat() requires AIChat.configure(_:) to be called first.")
         }
-        self.init(
-            configuration: configuration,
-            ratingSession: Self.sharedRatingSession,
-            liveCards: Self.sharedLiveCards,
-            sessionMetadata: Self.sharedSessionMetadata,
-            viewIdentity: Self.sharedViewIdentity
-        )
+        self.init(configuration: configuration, visitorSession: Self.sharedVisitorSession)
+    }
+
+    /// Tells the chat that the visitor has changed, such as after a login or logout. Call it once
+    /// `tokenProvider` returns the new visitor's token.
+    ///
+    /// The chat drops the token it holds and everything it remembers about the visitor who left:
+    /// their conversation on screen, unsent text and photos, and metadata still waiting to be sent.
+    /// A chat on screen starts again at once and asks `tokenProvider` for the token; otherwise the
+    /// next one shown does. Set the new visitor's metadata after this call. The backend resets and
+    /// closes nothing, so a visitor who returns finds their conversation, and an open livechat
+    /// session, as they left it.
+    ///
+    /// Call it on any instance made with ``init()`` to reach every chat of the shared configuration;
+    /// on one made with ``init(_:)`` it reaches that instance's chats.
+    public func invalidateSession() {
+        self.visitorSession.invalidate()
+    }
+}
+
+extension AIChat {
+
+    var ratingSession: RatingSession { self.visitorSession.visitor.ratingSession }
+
+    var liveCards: LiveCards { self.visitorSession.visitor.liveCards }
+
+    var sessionMetadata: SessionMetadataQueue { self.visitorSession.visitor.sessionMetadata }
+
+    /// The service the current visitor's chats share, and with it their token.
+    var service: ChatService {
+        let visitorID = self.visitorSession.visitor.id
+        if self.serviceVisitorID != visitorID {
+            self.visitorService = Self.makeService(for: self.configuration, visitorSession: self.visitorSession)
+            self.serviceVisitorID = visitorID
+        }
+        return self.visitorService
     }
 }
 
@@ -143,9 +149,20 @@ public extension AIChat {
     /// - Parameter navigationBarOwner: The owner of the navigation bar that shows the chat's title and
     ///   toolbar items. Pass ``NavigationBarOwner/host`` when the chat is pushed onto a navigation stack.
     func makeView(navigationBarOwner: NavigationBarOwner = .chat) -> some View {
-        ChatView(
+        VisitorChatView(session: self.visitorSession) { visitor in
+            self.makeChat(for: visitor, navigationBarOwner: navigationBarOwner)
+        }
+        .environment(\.openURL, self.openURL)
+    }
+
+    private func makeChat(
+        for visitor: VisitorSession.Visitor,
+        navigationBarOwner: NavigationBarOwner
+    ) -> ChatView {
+        let service = self.service
+        return ChatView(
             viewModel: .init(
-                service: self.service,
+                service: service,
                 contextProvider: self.configuration.contextProvider,
                 conversationFlow: self.configuration.conversationFlow,
                 attachments: self.configuration.attachments,
@@ -154,15 +171,13 @@ public extension AIChat {
                 onClose: self.configuration.onClose,
                 onLivechatSessionChange: self.configuration.onLivechatSessionChange,
                 conversationRatingMode: self.configuration.rating,
-                ratingSession: self.ratingSession,
-                liveCards: self.liveCards,
-                sessionMetadata: self.sessionMetadata,
-                dependencies: .live(service: self.service)
+                ratingSession: visitor.ratingSession,
+                liveCards: visitor.liveCards,
+                sessionMetadata: visitor.sessionMetadata,
+                dependencies: .live(service: service)
             ),
             navigationBarOwner: navigationBarOwner
         )
-        .id(self.viewIdentity)
-        .environment(\.openURL, self.openURL)
     }
 
 #if canImport(UIKit)
@@ -259,8 +274,8 @@ public extension AIChat {
         /// - Parameters:
         ///   - tokenProvider: Returns the visitor's current session token. Called when this chat
         ///     has no token: at its first request, after a successful `deleteData`, after a
-        ///     `resetConversation` that threw, and after a conversation or configuration request is
-        ///     rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
+        ///     `resetConversation` that threw, after ``AIChat/invalidateSession()``, and after a
+        ///     conversation or configuration request is rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
         ///     when), return it, so the chat continues the visitor's conversation. Once it has
         ///     expired, exchange it with `/auth/reset`, which keeps the visitor and starts a new
         ///     conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days
@@ -345,8 +360,8 @@ public extension AIChat {
         /// - Parameters:
         ///   - tokenProvider: Returns the visitor's current session token. Called when this chat
         ///     has no token: at its first request, after a successful `deleteData`, after a
-        ///     `resetConversation` that threw, and after a conversation or configuration request is
-        ///     rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
+        ///     `resetConversation` that threw, after ``AIChat/invalidateSession()``, and after a
+        ///     conversation or configuration request is rejected with 401. Until the visitor's token expires (7 days; its `exp` claim says
         ///     when), return it, so the chat continues the visitor's conversation. Once it has
         ///     expired, exchange it with `/auth/reset`, which keeps the visitor and starts a new
         ///     conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days
