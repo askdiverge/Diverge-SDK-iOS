@@ -124,6 +124,14 @@ private extension ChatView {
 
     var readyView: some View {
         self.chatWindow
+            // The first page of history can fail before this view is there to see its notice.
+            .onChange(of: self.viewModel.notice, initial: true) { _, notice in
+                guard let notice else { return }
+                // A closing sheet moves VoiceOver's focus, which would cut a normal one off.
+                var message = AttributedString(notice.message)
+                message.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(message).post()
+            }
             .modifier(
                 PrivacyDataSheetModifier(
                     destination: self.$privacyDestination,
@@ -429,7 +437,7 @@ private extension ChatView {
     @ViewBuilder
     var bottomNotice: some View {
         if let notice = self.viewModel.notice, notice.edge == .bottom {
-            self.noticeBar(notice.message)
+            self.noticeBar(notice)
                 .padding(.bottom, self.appearance.spacing.units(2))
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
         }
@@ -438,15 +446,15 @@ private extension ChatView {
     @ViewBuilder
     var topNotice: some View {
         if let notice = self.viewModel.notice, notice.edge == .top {
-            self.noticeBar(notice.message)
+            self.noticeBar(notice)
                 .transition(.move(edge: .top))
         }
     }
 
-    func noticeBar(_ message: String) -> some View {
+    func noticeBar(_ notice: Notice) -> some View {
         NoticeBar(
-            icon: ChatAppearance.Symbol.notice,
-            message: message
+            message: notice.message,
+            kind: notice.kind
         )
         .padding(.horizontal, self.appearance.spacing.units(4))
     }
