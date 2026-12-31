@@ -12,7 +12,8 @@ import SwiftUI
 ///
 /// It owns the draft binding, layout, and styling. Send is enabled by non-blank text **or**
 /// a non-empty attachment list. The attach control is present only when the host enabled
-/// ``AIChat/Attachments/photoLibrary`` and follows ``ChatView/ViewModel/canAttach``.
+/// ``AIChat/Attachments/photoLibrary`` and follows
+/// ``ChatView/ViewModel/canAttachConsideringLivechat``.
 /// The photo picker itself lives on ``ChatView`` so the in-conversation upload prompt can
 /// open the same picker.
 struct ChatInput: View {
