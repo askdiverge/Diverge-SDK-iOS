@@ -54,6 +54,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(item: self.$destination, onDismiss: self.runAfterDismiss) { destination in
             self.sheet(for: destination)
+                .disabled(self.isLoading)
                 .modifier(LoadingOverlay(isLoading: self.isLoading || self.dataExport.isFetching))
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.height
@@ -62,6 +63,8 @@ struct PrivacyDataSheetModifier: ViewModifier {
                 }
                 .presentationDetents(self.detents)
                 .presentationDragIndicator(.visible)
+                // The sheet is where the visitor hears that their delete failed.
+                .interactiveDismissDisabled(self.isLoading)
         }
     }
 

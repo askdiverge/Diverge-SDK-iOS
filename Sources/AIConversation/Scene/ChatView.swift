@@ -124,6 +124,10 @@ private extension ChatView {
 
     var readyView: some View {
         self.chatWindow
+            .onChange(of: self.viewModel.notice) { _, notice in
+                guard let notice else { return }
+                AccessibilityNotification.Announcement(notice.message).post()
+            }
             .modifier(
                 PrivacyDataSheetModifier(
                     destination: self.$privacyDestination,
