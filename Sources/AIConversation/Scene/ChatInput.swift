@@ -24,6 +24,7 @@ struct ChatInput: View {
 
     let placeholder: String
     let leadingIcon: Image
+    let leadingLabel: String
     /// Whether the host offers photo attachments at all (`AIChat.Attachments.photoLibrary`).
     let showsAttachButton: Bool
     /// The shared enable rule for adding a photo — see `ChatView.ViewModel.canAttach`.
@@ -104,6 +105,7 @@ struct ChatInput: View {
                 .minimumTouchTarget()
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(self.leadingLabel)
     }
 
     /// Opens the shared photo picker on ``ChatView``. Disabled by the shared `canAttach` rule
@@ -140,5 +142,6 @@ struct ChatInput: View {
         .buttonStyle(.plain)
         .opacity(self.canSend ? 1 : 0.5)
         .disabled(!self.canSend)
+        .accessibilityLabel(L10n.inputSend.string)
     }
 }

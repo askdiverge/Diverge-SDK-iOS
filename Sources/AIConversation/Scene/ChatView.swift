@@ -331,6 +331,7 @@ private extension ChatView {
                     || self.viewModel.isLivechatBusy
                     || self.viewModel.isLoadingHistory
             )
+            .accessibilityLabel(L10n.chatReset.string)
         }
     }
 
@@ -730,6 +731,7 @@ private extension ChatView {
             ),
             placeholder: self.viewModel.inputPlaceholder,
             leadingIcon: ChatAppearance.Symbol.privacy,
+            leadingLabel: L10n.privacyTitle.string,
             showsAttachButton: self.viewModel.offersAttachments,
             canAttach: self.viewModel.canAttachConsideringLivechat,
             isEncodingAttachment: self.viewModel.isEncodingAttachment,

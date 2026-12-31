@@ -14,6 +14,7 @@ enum L10n {
     static let historyLoadEarlier = string("history.loadEarlier")
 
     static let inputPlaceholder = string("input.placeholder")
+    static let inputSend = string("input.send")
     static let inputAttachPhoto = string("input.attachPhoto")
 
     static let attachmentRemove = string("attachment.remove")
@@ -139,6 +140,8 @@ enum L10n {
     static let sessionFormSaved = string("sessionForm.saved")
     static let sessionFormFailed = string("sessionForm.failed")
 
+    static let chatReset = string("chat.reset")
+    static let chatScrollToBottom = string("chat.scrollToBottom")
     static let chatClose = string("chat.close")
 
     static let ratingTitle = string("rating.title")
