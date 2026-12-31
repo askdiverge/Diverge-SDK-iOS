@@ -429,7 +429,7 @@ private extension ChatView {
     @ViewBuilder
     var bottomNotice: some View {
         if let notice = self.viewModel.notice, notice.edge == .bottom {
-            self.noticeBar(notice.message)
+            self.noticeBar(notice)
                 .padding(.bottom, self.appearance.spacing.units(2))
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
         }
@@ -438,15 +438,15 @@ private extension ChatView {
     @ViewBuilder
     var topNotice: some View {
         if let notice = self.viewModel.notice, notice.edge == .top {
-            self.noticeBar(notice.message)
+            self.noticeBar(notice)
                 .transition(.move(edge: .top))
         }
     }
 
-    func noticeBar(_ message: String) -> some View {
+    func noticeBar(_ notice: Notice) -> some View {
         NoticeBar(
-            icon: ChatAppearance.Symbol.notice,
-            message: message
+            message: notice.message,
+            kind: notice.kind
         )
         .padding(.horizontal, self.appearance.spacing.units(4))
     }
