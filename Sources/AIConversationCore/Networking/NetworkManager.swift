@@ -38,8 +38,13 @@ package final class NetworkManager: NetworkService, Sendable {
     }
 
     package func data(from url: URL) async throws(NetworkError) -> Data {
+        try await self.data(from: url, headers: nil)
+    }
+
+    /// GET whose response body is returned as the server sent it.
+    package func data(from url: URL, headers: [String: String]?) async throws(NetworkError) -> Data {
         try await self.mappingErrors {
-            let request = URLRequest(url: url, method: .get, headers: nil)
+            let request = URLRequest(url: url, method: .get, headers: headers)
             let (data, response) = try await self.session.data(for: request)
             try response.mapError(body: data)
             return data
