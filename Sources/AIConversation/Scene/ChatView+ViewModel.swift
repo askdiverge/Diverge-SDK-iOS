@@ -70,6 +70,8 @@ extension ChatView {
         @ObservationIgnored let rating: LivechatRatingController
         /// Conversation close-rating (`POST /rate`) while the host close button is used.
         @ObservationIgnored let conversationRating: ConversationRatingController
+        /// Downloads the visitor's data for the privacy sheet, which saves it where they choose.
+        @ObservationIgnored let dataExport: DataExportController
         /// Whether conversation close should present `/rate`.
         @ObservationIgnored private let conversationRatingMode: AIChat.Rating
         /// The host's `onClose` hook, called once the visitor has closed the chat.
@@ -210,6 +212,7 @@ extension ChatView {
                 ratingSession: ratingSession,
                 submitRating: dependencies.rateConversation
             )
+            self.dataExport = DataExportController(fetchExport: dependencies.exportData)
             self.livechat = dependencies.livechat
             self.waitingForm = WaitingFormController(
                 fetchForm: dependencies.fetchForm,

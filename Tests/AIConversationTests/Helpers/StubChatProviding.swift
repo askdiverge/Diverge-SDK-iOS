@@ -117,6 +117,7 @@ extension ChatView.ViewModel {
         liveCards: LiveCards = LiveCards(),
         sessionMetadata: SessionMetadataQueue = SessionMetadataQueue(),
         patchSessionMetadata: SessionMetadataQueue.Patcher? = nil,
+        exportData: DataExportController.Fetcher? = nil,
         encodeAttachment: AttachmentEncoder? = nil,
         submitAction: ActionSubmitter? = nil,
         fetchForm: FormFetcher? = nil,
@@ -144,6 +145,7 @@ extension ChatView.ViewModel {
         dependencies.rateConversation = rateConversation ?? dependencies.rateConversation
         dependencies.livechat = livechat ?? dependencies.livechat
         dependencies.patchSessionMetadata = patchSessionMetadata ?? dependencies.patchSessionMetadata
+        dependencies.exportData = exportData ?? dependencies.exportData
         let viewModel = ChatView.ViewModel(
             service: service,
             contextProvider: contextProvider,

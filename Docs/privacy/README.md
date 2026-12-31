@@ -7,6 +7,9 @@ Photos reach it only when the user picks one in SwiftUI's `PhotosPicker`, which 
 and hands over just the chosen image; the SDK never reads the photo library itself. Hosts turn this
 off with `attachments: .disabled`.
 
+The privacy sheet lets the visitor download the data stored about them. The SDK holds the export in
+memory until the system save dialog has written it to the file they chose, and keeps no copy.
+
 The shipped Privacy Manifest [`Sources/AIConversation/PrivacyInfo.xcprivacy`](../../Sources/AIConversation/PrivacyInfo.xcprivacy) declares:
 
 - `NSPrivacyTracking` = `false`

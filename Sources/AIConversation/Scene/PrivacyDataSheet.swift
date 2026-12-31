@@ -24,6 +24,12 @@ struct PrivacyDataSheetModifier: ViewModifier {
     /// Opens the privacy policy, surfaced by the privacy sheet's row.
     let onOpenPrivacy: () -> Void
 
+    /// Downloads the visitor's data, surfaced by the privacy sheet's row.
+    let dataExport: DataExportController
+
+    /// Ends the chat after the download found the visitor session expired (401).
+    let onSessionExpired: () -> Void
+
     /// Whether the delete sheet's confirm action can run now.
     let canDeleteData: Bool
 
@@ -33,6 +39,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
     /// Shared across both sheets — only one is ever presented, so a single measured height serves.
     @State private var contentHeight: CGFloat?
     @State private var isLoading = false
+    @State private var exportTask: Task<Void, Never>?
     @State private var afterDismiss: (() -> Void)?
 
     private var detents: Set<PresentationDetent> {
@@ -46,7 +53,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(item: self.$destination, onDismiss: self.runAfterDismiss) { destination in
             self.sheet(for: destination)
-                .modifier(LoadingOverlay(isLoading: self.isLoading))
+                .modifier(LoadingOverlay(isLoading: self.isLoading || self.dataExport.isFetching))
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.height
                 } action: { height in
@@ -67,11 +74,14 @@ struct PrivacyDataSheetModifier: ViewModifier {
                     self.afterDismiss = self.onOpenPrivacy
                     self.destination = nil
                 },
+                onExport: self.exportData,
                 onDelete: {
                     // Swap the presented sheet, dismiss privacy, present delete.
                     self.destination = .delete
-                }
+                },
+                exportOutcome: self.dataExport.outcome
             )
+            .modifier(DataExportSaveDialog(dataExport: self.dataExport))
 
         case .delete:
             DeleteDataView(canConfirm: self.canDeleteData, onConfirm: {
@@ -87,7 +97,22 @@ struct PrivacyDataSheetModifier: ViewModifier {
         }
     }
 
+    private func exportData() {
+        self.exportTask = Task {
+            do {
+                try await self.dataExport.fetch()
+            } catch {
+                // The session-ended alert needs the sheet gone.
+                self.afterDismiss = self.onSessionExpired
+                self.destination = nil
+            }
+        }
+    }
+
     private func runAfterDismiss() {
+        self.exportTask?.cancel()
+        self.exportTask = nil
+        self.dataExport.clear()
         self.afterDismiss?()
         self.afterDismiss = nil
     }

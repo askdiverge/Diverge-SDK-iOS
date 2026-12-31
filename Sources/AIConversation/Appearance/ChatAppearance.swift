@@ -136,6 +136,9 @@ extension ChatAppearance {
         /// deletes visitor data.
         static let delete = Image(systemName: "trash")
 
+        /// Downloads the visitor's data, in the privacy sheet.
+        static let download = Image(systemName: "square.and.arrow.down")
+
         /// dismisses the sheet.
         static let close = Image(systemName: "xmark")
 
