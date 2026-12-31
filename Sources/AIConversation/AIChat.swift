@@ -318,14 +318,16 @@ public extension AIChat {
         ///     connected agent changes while the chat is on screen, so the host can show the agent
         ///     in its own UI and know a session was open when the visitor closed the chat.
         ///   - environment: Which Diverge backend to talk to. Defaults to production.
-        ///   - attachments: Attachment sources in the composer. Defaults to ``Attachments/photoLibrary``;
-        ///     pass ``Attachments/disabled`` when the chatbot's flow does not handle images.
-        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close.
-        ///     Defaults to ``Rating/enabled``.
-        ///   - features: The features the chat requests from the backend and shows. Defaults to
-        ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
-        ///     feature is offered to the visitor when it is in this set and switched on for the
-        ///     chatbot in the Diverge dashboard.
+        ///   - attachments: Where the visitor's photos come from when `features` holds
+        ///     ``Feature/photos``. Defaults to ``Attachments/photoLibrary``. ``Attachments/disabled``
+        ///     also switches photos off.
+        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close when
+        ///     `features` holds ``Feature/conversationRating``. Defaults to ``Rating/enabled``.
+        ///     ``Rating/disabled`` also switches the prompt off.
+        ///   - features: The features the chat offers, the one place to switch each on or off.
+        ///     Defaults to every ``Feature`` this SDK supports, including those a later SDK version
+        ///     adds. A feature that is set up in the Diverge dashboard is offered to the visitor
+        ///     when it is in this set and switched on there.
         ///   - fontFamily: The family name of the font the chat draws in, such as the one your app
         ///     bundles, in place of the font set for the chatbot in the Diverge dashboard, which the
         ///     chat then does not download. The font must be registered in the app; a name the
@@ -406,14 +408,16 @@ public extension AIChat {
         ///     in its own UI and know a session was open when the visitor closed the chat.
         ///   - conversationFlow: The layout the conversation flows in. Defaults to ``ConversationFlow/topDown``.
         ///   - environment: Which Diverge backend to talk to. Defaults to production.
-        ///   - attachments: Attachment sources in the composer. Defaults to ``Attachments/photoLibrary``;
-        ///     pass ``Attachments/disabled`` when the chatbot's flow does not handle images.
-        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close.
-        ///     Defaults to ``Rating/enabled``.
-        ///   - features: The features the chat requests from the backend and shows. Defaults to
-        ///     every ``Feature`` this SDK supports, including those a later SDK version adds; a
-        ///     feature is offered to the visitor when it is in this set and switched on for the
-        ///     chatbot in the Diverge dashboard.
+        ///   - attachments: Where the visitor's photos come from when `features` holds
+        ///     ``Feature/photos``. Defaults to ``Attachments/photoLibrary``. ``Attachments/disabled``
+        ///     also switches photos off.
+        ///   - rating: Whether to prompt for a **conversation** rating (`POST /rate`) on close when
+        ///     `features` holds ``Feature/conversationRating``. Defaults to ``Rating/enabled``.
+        ///     ``Rating/disabled`` also switches the prompt off.
+        ///   - features: The features the chat offers, the one place to switch each on or off.
+        ///     Defaults to every ``Feature`` this SDK supports, including those a later SDK version
+        ///     adds. A feature that is set up in the Diverge dashboard is offered to the visitor
+        ///     when it is in this set and switched on there.
         ///   - fontFamily: The family name of the font the chat draws in, such as the one your app
         ///     bundles, in place of the font set for the chatbot in the Diverge dashboard, which the
         ///     chat then does not download. The font must be registered in the app; a name the

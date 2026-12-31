@@ -24,6 +24,9 @@ struct PrivacyDataSheetModifier: ViewModifier {
     /// Opens the privacy policy, surfaced by the privacy sheet's row.
     let onOpenPrivacy: () -> Void
 
+    /// Whether the privacy sheet has the download row.
+    let offersDataDownload: Bool
+
     /// Downloads the visitor's data, surfaced by the privacy sheet's row.
     let dataExport: DataExportController
 
@@ -75,7 +78,7 @@ struct PrivacyDataSheetModifier: ViewModifier {
                     self.afterDismiss = self.onOpenPrivacy
                     self.destination = nil
                 },
-                onExport: self.exportData,
+                onExport: self.offersDataDownload ? { self.exportData() } : nil,
                 onDelete: {
                     // Swap the presented sheet, dismiss privacy, present delete.
                     self.destination = .delete

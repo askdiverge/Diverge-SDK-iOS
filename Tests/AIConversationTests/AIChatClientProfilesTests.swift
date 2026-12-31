@@ -67,6 +67,14 @@ struct AIChatClientProfilesTests {
         #expect(request.header(ChatService.clientProfileHeader) == header)
     }
 
+    @Test("a feature the backend has no profile for leaves the header as it is",
+          arguments: [AIChat.Feature.photos, .conversationRating, .banners, .dataDownload])
+    func ownFeaturesStayOutOfHeader(feature: AIChat.Feature) {
+        #expect(feature.shownProfile == nil)
+        #expect(AIChat.clientProfiles(for: [feature]).isEmpty)
+        #expect(AIChat.clientProfiles(for: [.livechat, feature]) == [.livechat])
+    }
+
     @Test("a chat with no features still sends the header, empty")
     func chatWithNoFeaturesSendsAnEmptyHeader() async throws {
         let (sut, recorder) = self.makeSUT(features: [])

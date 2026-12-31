@@ -22,7 +22,7 @@ extension ChatView.ViewModel {
 
     /// Whether the host offers photo attachments at all.
     var offersAttachments: Bool {
-        self.attachments == .photoLibrary
+        self.features.contains(.photos) && self.attachments == .photoLibrary
     }
 
     /// Whether a reply is currently streaming.

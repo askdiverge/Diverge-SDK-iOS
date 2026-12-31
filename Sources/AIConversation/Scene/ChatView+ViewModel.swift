@@ -163,13 +163,25 @@ extension ChatView {
         /// session whose rating of its own (CSAT) was given, or is asked for because this screen saw
         /// it close, is rated there, so a close after it asks nothing more.
         var shouldOfferRating: Bool {
-            self.conversationRatingMode == .enabled
+            self.features.contains(.conversationRating)
+                && self.conversationRatingMode == .enabled
                 && self.onClose != nil
                 && !self.conversationRating.hasRated
                 && !(self.snapshot?.user.isEmpty ?? true)
                 && !self.livechatStatus.isInSession
                 && !self.rating.closedSessionHasRating
                 && !self.isLivechatBusy
+        }
+
+        /// Whether the privacy sheet lets the visitor download their data.
+        var offersDataDownload: Bool {
+            self.features.contains(.dataDownload)
+        }
+
+        /// Loads the shop's banners for the page the visitor is on.
+        func loadBanners() {
+            guard self.features.contains(.banners) else { return }
+            self.banners.load()
         }
 
         /// True when the host provided ``AIChat/Configuration/onClose``.
@@ -318,8 +330,8 @@ extension ChatView {
                     service: self.service,
                     pageContext: self.pageContext,
                     welcomeMessage: config.display.welcomeMessage,
-                    acceptsImageUploadPrompts: self.attachments == .photoLibrary,
-                    shownFeatures: Set(self.features.map(\.shownProfile))
+                    acceptsImageUploadPrompts: self.offersAttachments,
+                    shownFeatures: Set(self.features.compactMap(\.shownProfile))
                 )
 
                 self.provider = provider
@@ -344,7 +356,7 @@ extension ChatView {
                 self.bindSessionMetadata()
                 self.waitingForm.configure(formId: config.livechatWaitingFormId)
                 self.startLivechat(with: config.livechat)
-                self.banners.load()
+                self.loadBanners()
                 self.phase = .ready
 
             } catch {
