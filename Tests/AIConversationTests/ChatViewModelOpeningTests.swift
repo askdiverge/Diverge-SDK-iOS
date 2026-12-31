@@ -74,6 +74,23 @@ struct ChatViewModelOpeningTests {
         #expect(viewModel.appearance?.fontFamily == nil)
         #expect(script.requests.contains { $0.url == Self.fontURL })
     }
+
+    @Test("opening the chat asks for the banners of the host's page, and coming back on screen asks again")
+    func loadsBanners() async throws {
+        let pages = Recorder<String?>()
+        let viewModel = Self.makeSUT(contextProvider: { "/sale" }, fetchBanners: { page in
+            pages.record(page)
+            return []
+        })
+        await viewModel.setVisible(true)
+
+        await viewModel.start()
+        try await eventually { pages.values == ["/sale"] }
+
+        await viewModel.setVisible(false)
+        await viewModel.setVisible(true)
+        try await eventually { pages.values == ["/sale", "/sale"] }
+    }
 }
 
 private extension ChatViewModelOpeningTests {
@@ -111,15 +128,34 @@ private extension ChatViewModelOpeningTests {
         )
     }
 
+    /// A view model that opens without history and loads its banners through `fetchBanners`.
+    static func makeSUT(
+        contextProvider: @escaping @Sendable () async -> String?,
+        fetchBanners: @escaping BannersController.Fetcher
+    ) -> ChatView.ViewModel {
+        let (service, _) = ChatServiceFixtures.makeSUT(responses: [
+            .init(body: Data(Self.config.utf8)), .init(status: 500)
+        ])
+        var dependencies = ChatView.ViewModel.Dependencies.live(service: service)
+        dependencies.fetchBanners = fetchBanners
+        return Self.makeViewModel(
+            service: service,
+            contextProvider: contextProvider,
+            fontFamily: nil,
+            dependencies: dependencies
+        )
+    }
+
     static func makeViewModel(
         service: ChatService,
+        contextProvider: (@Sendable () async -> String?)? = nil,
         fontFamily: String?,
         sessionMetadata: SessionMetadataQueue = SessionMetadataQueue(),
         dependencies: ChatView.ViewModel.Dependencies
     ) -> ChatView.ViewModel {
         ChatView.ViewModel(
             service: service,
-            contextProvider: nil,
+            contextProvider: contextProvider,
             conversationFlow: .topDown,
             attachments: .disabled,
             features: Set(AIChat.Feature.allCases),
@@ -129,6 +165,7 @@ private extension ChatViewModelOpeningTests {
             conversationRatingMode: .enabled,
             ratingSession: RatingSession(),
             liveCards: LiveCards(),
+            dismissedBanners: DismissedBanners(),
             sessionMetadata: sessionMetadata,
             dependencies: dependencies
         )

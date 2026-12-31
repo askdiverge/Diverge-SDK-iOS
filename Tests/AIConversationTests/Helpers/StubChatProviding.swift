@@ -118,6 +118,7 @@ extension ChatView.ViewModel {
         sessionMetadata: SessionMetadataQueue = SessionMetadataQueue(),
         patchSessionMetadata: SessionMetadataQueue.Patcher? = nil,
         exportData: DataExportController.Fetcher? = nil,
+        fetchBanners: @escaping BannersController.Fetcher = { _ in [] },
         encodeAttachment: AttachmentEncoder? = nil,
         submitAction: ActionSubmitter? = nil,
         fetchForm: FormFetcher? = nil,
@@ -146,6 +147,7 @@ extension ChatView.ViewModel {
         dependencies.livechat = livechat ?? dependencies.livechat
         dependencies.patchSessionMetadata = patchSessionMetadata ?? dependencies.patchSessionMetadata
         dependencies.exportData = exportData ?? dependencies.exportData
+        dependencies.fetchBanners = fetchBanners
         let viewModel = ChatView.ViewModel(
             service: service,
             contextProvider: contextProvider,
@@ -158,6 +160,7 @@ extension ChatView.ViewModel {
             conversationRatingMode: conversationRatingMode,
             ratingSession: ratingSession,
             liveCards: liveCards,
+            dismissedBanners: DismissedBanners(),
             sessionMetadata: sessionMetadata,
             dependencies: dependencies
         )
