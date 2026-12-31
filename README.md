@@ -174,8 +174,8 @@ Your backend mints visitor tokens with your Diverge API key; the SDK asks for th
 claim says when it expires.
 
 - **`tokenProvider`** runs when a chat has no token: at its first request (each `AIChat` asks
-  once), after a successful `deleteData`, after a `resetConversation` that threw, and after a
-  conversation or configuration request is rejected with 401. Until the visitor's token expires,
+  once), after a successful `deleteData`, after a `resetConversation` that threw, after
+  `invalidateSession()`, and after a conversation or configuration request is rejected with 401. Until the visitor's token expires,
   return it, so the chat continues the visitor's conversation. Once it has expired, exchange it
   with [`POST /api/v1/chat/auth/reset`][auth-reset], which keeps the visitor and starts a new
   conversation; when there is none, or `/auth/reset` answers 401 (more than 30 days past expiry,
@@ -205,6 +205,18 @@ token (more than 30 days past expiry) keeps its conversations, which no API call
 afterwards. Every `/auth/reset` starts a new conversation: called on every `tokenProvider` call, it
 starts one each time a chat asks for a token, usually each time it opens, and the visitor never sees
 their earlier messages.
+
+When the visitor logs in or out, call `invalidateSession()` once `tokenProvider` returns the new
+visitor's token. The chat drops its token and everything it remembers about the visitor who left,
+metadata still waiting to be sent included, and a chat on screen starts again for the new visitor. An
+app that uses the shared configuration can call it on any instance:
+
+```swift
+AIChat().invalidateSession()
+```
+
+Nothing is reset or closed on the backend, so a visitor who logs back in finds their conversation,
+and an open livechat session, as they left it.
 
 [auth]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth
 [auth-reset]: https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-auth/POST/api/v1/chat/auth/reset
@@ -238,8 +250,9 @@ Its claims are verified and stored as verified metadata, and actions use them on
 token is unexpired. A token has to be unexpired when it reaches the backend, and it is sent only
 while a chat is on screen, so sign one on login, again as you present the chat, and on a timer
 shorter than its lifetime while the chat is open. Of the tokens set while no chat is shown, the
-newest one is sent. A token the backend refuses is dropped. After `deleteData`, anything not yet
-sent is dropped too.
+newest one is sent. A token the backend refuses is dropped. After `deleteData` or
+`invalidateSession()`, anything not yet sent is dropped too, so set the new visitor's metadata after
+the call.
 
 ## Shared and per-instance configuration
 
