@@ -105,6 +105,27 @@ struct ChatViewModelOpeningTests {
         await viewModel.setVisible(true)
         try await eventually { pages.values == ["/sale", "/sale"] }
     }
+
+    @Test("without the banners feature the chat never asks for them")
+    func bannersSwitchedOff() async throws {
+        let pages = Recorder<String?>()
+        let viewModel = Self.makeSUT(
+            contextProvider: { "/sale" },
+            features: Set(AIChat.Feature.allCases).subtracting([.banners]),
+            fetchBanners: { page in
+                pages.record(page)
+                return []
+            }
+        )
+
+        await viewModel.start()
+        await viewModel.setVisible(false)
+        await viewModel.setVisible(true)
+        try await Task.sleep(for: .milliseconds(20))
+
+        #expect(viewModel.phase == .ready)
+        #expect(pages.count == 0)
+    }
 }
 
 private extension ChatViewModelOpeningTests {
@@ -145,6 +166,7 @@ private extension ChatViewModelOpeningTests {
     /// A view model that opens without history and loads its banners through `fetchBanners`.
     static func makeSUT(
         contextProvider: @escaping @Sendable () async -> String?,
+        features: Set<AIChat.Feature> = Set(AIChat.Feature.allCases),
         fetchBanners: @escaping BannersController.Fetcher
     ) -> ChatView.ViewModel {
         let (service, _) = ChatServiceFixtures.makeSUT(responses: [
@@ -155,6 +177,7 @@ private extension ChatViewModelOpeningTests {
         return Self.makeViewModel(
             service: service,
             contextProvider: contextProvider,
+            features: features,
             fontFamily: nil,
             dependencies: dependencies
         )
@@ -163,6 +186,7 @@ private extension ChatViewModelOpeningTests {
     static func makeViewModel(
         service: ChatService,
         contextProvider: (@Sendable () async -> String?)? = nil,
+        features: Set<AIChat.Feature> = Set(AIChat.Feature.allCases),
         fontFamily: String?,
         sessionMetadata: SessionMetadataQueue = SessionMetadataQueue(),
         dependencies: ChatView.ViewModel.Dependencies
@@ -172,7 +196,7 @@ private extension ChatViewModelOpeningTests {
             contextProvider: contextProvider,
             conversationFlow: .topDown,
             attachments: .disabled,
-            features: Set(AIChat.Feature.allCases),
+            features: features,
             fontFamily: fontFamily,
             onClose: nil,
             onLivechatSessionChange: nil,

@@ -5,7 +5,7 @@
 The SDK does **not** access the camera, location, microphone, contacts, or advertising identifiers.
 Photos reach it only when the user picks one in SwiftUI's `PhotosPicker`, which runs out of process
 and hands over just the chosen image; the SDK never reads the photo library itself. Hosts turn this
-off with `attachments: .disabled`.
+off by leaving `.photos` out of `features`, or with `attachments: .disabled`.
 
 The privacy sheet lets the visitor download the data stored about them. While the system save dialog
 is open the export is a file in the app's temporary directory; saving moves it to the place they
