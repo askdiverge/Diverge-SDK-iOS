@@ -158,6 +158,9 @@ AIConversationCore    package: NetworkManager, SSE async sequences, TokenStore (
   behaviour on `ChatProvider`, new screen state on `ChatView.ViewModel`.
 - `ChatService` takes a `baseURL` so tests and internal tooling can target any host; that
   parameter never surfaces above `AIChat`, which maps `Environment` onto it.
+- Every optional part of the chat is an `AIChat.Feature`, so a host switches them all in one
+  list. One the backend has a client profile for is requested in the header; any other is left out
+  by the SDK, its control and its calls both.
 - The host owns identity, presentation and navigation. The SDK never mints, stores or persists
   tokens. `URLSession` is ephemeral with cookies and caching off. Keep it that way.
 - Views read state from one `@MainActor @Observable` view model per screen, nested as
@@ -246,8 +249,10 @@ AIConversationCore    package: NetworkManager, SSE async sequences, TokenStore (
   timestamps, disk space, boot time) without adding the reason there is a release blocker.
   `FileManager` existence, create and list calls are not required-reason APIs; timestamps are.
 - Never log tokens, message content or the context string. Never write conversation data to
-  disk. The one on-disk artefact is the font cache under `Caches/`, keyed by the content hash
-  the backend sends. That hash names the cache slot; it is not verified against the bytes.
+  disk, except the export the visitor asks for: the save dialog takes only a file, so
+  `DataExportFile` puts one in the temporary directory and deletes it with the dialog or the
+  chat. The one lasting on-disk artefact is the font cache under `Caches/`, keyed by the content
+  hash the backend sends. That hash names the cache slot; it is not verified against the bytes.
 - A feature touching camera, photos, location, contacts or App Tracking Transparency documents
   the Info.plist usage description in `Docs/privacy/` and the integration guide before it merges.
 
