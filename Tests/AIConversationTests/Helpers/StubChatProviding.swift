@@ -158,6 +158,7 @@ extension ChatView.ViewModel {
             conversationRatingMode: conversationRatingMode,
             ratingSession: ratingSession,
             liveCards: liveCards,
+            dismissedBanners: DismissedBanners(),
             sessionMetadata: sessionMetadata,
             dependencies: dependencies
         )

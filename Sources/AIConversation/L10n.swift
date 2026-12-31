@@ -140,6 +140,8 @@ enum L10n {
     static let sessionFormSaved = string("sessionForm.saved")
     static let sessionFormFailed = string("sessionForm.failed")
 
+    static let bannerDismiss = string("banner.dismiss")
+    static let bannerLinkHint = string("banner.linkHint")
     static let chatReset = string("chat.reset")
     static let chatScrollToBottom = string("chat.scrollToBottom")
     static let chatClose = string("chat.close")

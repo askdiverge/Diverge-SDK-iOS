@@ -129,6 +129,7 @@ private extension ChatViewModelOpeningTests {
             conversationRatingMode: .enabled,
             ratingSession: RatingSession(),
             liveCards: LiveCards(),
+            dismissedBanners: DismissedBanners(),
             sessionMetadata: sessionMetadata,
             dependencies: dependencies
         )

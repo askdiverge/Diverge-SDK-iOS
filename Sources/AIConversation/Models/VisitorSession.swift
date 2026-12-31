@@ -22,6 +22,7 @@ final class VisitorSession {
         let id = UUID()
         let ratingSession = RatingSession()
         let liveCards = LiveCards()
+        let dismissedBanners = DismissedBanners()
         /// Metadata the host set, waiting for a session to send it to.
         let sessionMetadata = SessionMetadataQueue()
     }

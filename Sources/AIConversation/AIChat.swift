@@ -173,6 +173,7 @@ public extension AIChat {
                 conversationRatingMode: self.configuration.rating,
                 ratingSession: visitor.ratingSession,
                 liveCards: visitor.liveCards,
+                dismissedBanners: visitor.dismissedBanners,
                 sessionMetadata: visitor.sessionMetadata,
                 dependencies: .live(service: service)
             ),
@@ -302,8 +303,8 @@ public extension AIChat {
         ///     the data is deleted: return. Throw in every other case, so the visitor is not told
         ///     their data was deleted when your backend cannot confirm it.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
-        ///   - contextProvider: Per-message page/screen context, resolved at send time.
-        ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
+        ///   - contextProvider: The page or screen the visitor is on, resolved for each message, and
+        ///     when the chat opens to pick the shop's banners for it. `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
         ///     name); it is forwarded verbatim to the backend, so the host must not pass PII through
         ///     it and owns the privacy declaration for anything identifying it chooses to send.
         ///   - onOpenLink: Receives tapped in-message links and attachment downloads for the host
@@ -387,8 +388,8 @@ public extension AIChat {
         ///     the data is deleted: return. Throw in every other case, so the visitor is not told
         ///     their data was deleted when your backend cannot confirm it.
         ///     [API ref](https://docs.askdiverge.ai/api#chatbot-api/tag/visitor-privacy/DELETE/api/v1/chat)
-        ///   - contextProvider: Per-message page/screen context, resolved at send time.
-        ///     `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
+        ///   - contextProvider: The page or screen the visitor is on, resolved for each message, and
+        ///     when the chat opens to pick the shop's banners for it. `nil` → no context sent. Intended for non-identifying context (SKU, category, screen
         ///     name); it is forwarded verbatim to the backend, so the host must not pass PII through
         ///     it and owns the privacy declaration for anything identifying it chooses to send.
         ///   - onOpenLink: Receives tapped in-message links and attachment downloads for the host

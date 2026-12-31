@@ -28,6 +28,8 @@ struct ChatView: View {
     @State private var showSessionEndedAlert = false
     /// The waiting-room card has more below its fold.
     @State private var waitingFormContinues = false
+    /// The room the banners and the conversation share.
+    @State private var conversationHeight: CGFloat = 0
     /// The composer's height, which the conversation leaves room for below a focused form field.
     @State private var composerHeight: CGFloat = 0
     @State private var privacyDestination: PrivacyDataDestination?
@@ -260,14 +262,18 @@ private extension ChatView {
 
     var chatWindow: some View {
         self.navigationContainer {
-            Group {
-                if let snapshot = self.viewModel.snapshot {
-                    self.chat(from: snapshot)
-                } else {
-                    Color.clear
+            VStack(spacing: 0) {
+                self.bannerStrip
+                Group {
+                    if let snapshot = self.viewModel.snapshot {
+                        self.chat(from: snapshot)
+                    } else {
+                        Color.clear
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.conversationHeight = $0 }
             .navigationTitle(self.viewModel.name)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -288,6 +294,19 @@ private extension ChatView {
             if focused, self.viewModel.notice?.edge == .bottom {
                 self.viewModel.dismissNotice()
             }
+        }
+    }
+
+    /// The shop's banners, on at most a quarter of the room they share with the conversation.
+    @ViewBuilder
+    var bannerStrip: some View {
+        let banners = self.viewModel.banners.visible
+        if !banners.isEmpty {
+            BannerStrip(
+                banners: banners,
+                maxHeight: self.conversationHeight / 4,
+                onDismiss: { self.viewModel.banners.dismiss($0) }
+            )
         }
     }
 
