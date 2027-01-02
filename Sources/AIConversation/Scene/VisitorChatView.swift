@@ -9,8 +9,9 @@ import SwiftUI
 /// visitor changed.
 ///
 /// A host's `navigationDestination(isPresented:)` builds this view again each time the chat updates the
-/// host's navigation bar. Two views of the same session are equal, so the chat on screen stays as it is
-/// and the bar settles. `openURL` is set in here because an environment value set around the view reaches
+/// host's navigation bar. Two views of the same session and bar owner are equal, so the chat on screen
+/// stays as it is and the bar settles. A session has one configuration for life, so the closures of equal
+/// views do the same. `openURL` is set in here because an environment value set around the view reaches
 /// the chat past that comparison.
 struct VisitorChatView: View {
 
