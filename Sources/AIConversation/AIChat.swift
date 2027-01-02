@@ -149,10 +149,14 @@ public extension AIChat {
     /// - Parameter navigationBarOwner: The owner of the navigation bar that shows the chat's title and
     ///   toolbar items. Pass ``NavigationBarOwner/host`` when the chat is pushed onto a navigation stack.
     func makeView(navigationBarOwner: NavigationBarOwner = .chat) -> some View {
-        VisitorChatView(session: self.visitorSession) { visitor in
+        VisitorChatView(
+            session: self.visitorSession,
+            navigationBarOwner: navigationBarOwner,
+            openURL: self.openURL
+        ) { visitor in
             self.makeChat(for: visitor, navigationBarOwner: navigationBarOwner)
         }
-        .environment(\.openURL, self.openURL)
+        .equatable()
     }
 
     private func makeChat(

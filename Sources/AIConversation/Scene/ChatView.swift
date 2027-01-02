@@ -14,8 +14,8 @@ import PhotosUI
 /// The SDK's main screen — the chat UI returned by `AIChat.makeView()`.
 struct ChatView: View {
 
-    /// Held as state so a host re-render, which builds a new `ChatView` and a new model, keeps the
-    /// model this view already bootstrapped. A new presentation starts a model of its own, and so
+    /// Held as state so a `ChatView` built again for the same visitor, as when the navigation bar's owner
+    /// changes, keeps the model this view already bootstrapped. A new presentation starts a model of its own, and so
     /// does a view minted by another `AIChat`, which `makeView()` gives an identity of its own.
     @State private var viewModel: ViewModel
     private let navigationBarOwner: AIChat.NavigationBarOwner

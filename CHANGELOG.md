@@ -64,6 +64,8 @@
 
 ### Fixed
 
+- Pushing the chat with SwiftUI's `navigationDestination(isPresented:)` and
+  `makeView(navigationBarOwner: .host)` no longer freezes the app on a blank screen.
 - VoiceOver now reads the send, reset, privacy and scroll-to-bottom buttons by what they do, in the
   chat's language, instead of the name of their icon.
 
