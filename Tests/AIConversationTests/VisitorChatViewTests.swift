@@ -33,6 +33,13 @@ struct VisitorChatViewTests {
         )
     }
 
+    @Test("the host gets a view that SwiftUI compares, with nothing set around it")
+    func hostViewIsCompared() {
+        let chat = AIChat(.init(tokenProvider: { "" }, resetConversation: { "" }, deleteData: {}))
+
+        #expect(chat.makeView(navigationBarOwner: .host) is EquatableView<VisitorChatView>)
+    }
+
     private static func makeSUT(
         session: VisitorSession,
         navigationBarOwner: AIChat.NavigationBarOwner = .host
